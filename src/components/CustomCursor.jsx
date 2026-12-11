@@ -38,7 +38,7 @@ export default function CustomCursor() {
     if (typeof window === 'undefined') return undefined;
     const isCoarse = window.matchMedia('(pointer: coarse)').matches;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (isCoarse || prefersReduced) return undefined;
+    if (prefersReduced) return undefined;
 
     const canvas = canvasRef.current;
     const dot = dotRef.current;
@@ -91,8 +91,20 @@ export default function CustomCursor() {
         isStar,
         twinklePhase: Math.random() * Math.PI * 2,
       });
-      if (particles.length > 140) {
-        particles.splice(0, particles.length - 140);
+      if (particles.length > 160) {
+        particles.splice(0, particles.length - 160);
+      }
+    };
+
+    const emitTrailAt = (x, y) => {
+      const dist = Math.hypot(x - lastSpawnX, y - lastSpawnY);
+      if (dist > 8) {
+        const count = dist > 45 ? 3 : 2;
+        for (let k = 0; k < count; k += 1) {
+          spawnSparkle(x, y, 1, false);
+        }
+        lastSpawnX = x;
+        lastSpawnY = y;
       }
     };
 
@@ -100,10 +112,10 @@ export default function CustomCursor() {
       ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
       if (pointer.active) {
-        pointer.glowX += (pointer.x - pointer.glowX) * 0.16;
-        pointer.glowY += (pointer.y - pointer.glowY) * 0.16;
+        pointer.glowX += (pointer.x - pointer.glowX) * 0.18;
+        pointer.glowY += (pointer.y - pointer.glowY) * 0.18;
 
-        // Warm golden cursor lighting aura
+        // Warm golden cursor & touch lighting aura
         const grad = ctx.createRadialGradient(
           pointer.glowX,
           pointer.glowY,
@@ -112,9 +124,9 @@ export default function CustomCursor() {
           pointer.glowY,
           155
         );
-        grad.addColorStop(0, 'rgba(255, 245, 214, 0.42)');
-        grad.addColorStop(0.32, 'rgba(223, 190, 132, 0.2)');
-        grad.addColorStop(0.68, 'rgba(201, 122, 99, 0.07)');
+        grad.addColorStop(0, 'rgba(255, 245, 214, 0.44)');
+        grad.addColorStop(0.32, 'rgba(223, 190, 132, 0.22)');
+        grad.addColorStop(0.68, 'rgba(201, 122, 99, 0.08)');
         grad.addColorStop(1, 'rgba(250, 245, 236, 0)');
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -159,30 +171,26 @@ export default function CustomCursor() {
     rafId = requestAnimationFrame(renderLoop);
 
     const handleMove = (e) => {
+      const isTouch = e.pointerType === 'touch';
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+
+      emitTrailAt(e.clientX, e.clientY);
+
+      if (isTouch || isCoarse) return;
+
       if (!visible) {
         visible = true;
         pointer.glowX = e.clientX;
         pointer.glowY = e.clientY;
         gsap.to([dot, ring], { opacity: 1, duration: 0.25 });
       }
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      pointer.active = true;
 
       dotX(e.clientX);
       dotY(e.clientY);
       ringX(e.clientX);
       ringY(e.clientY);
-
-      const dist = Math.hypot(e.clientX - lastSpawnX, e.clientY - lastSpawnY);
-      if (dist > 10) {
-        const count = dist > 45 ? 3 : 2;
-        for (let k = 0; k < count; k += 1) {
-          spawnSparkle(e.clientX, e.clientY, 1, false);
-        }
-        lastSpawnX = e.clientX;
-        lastSpawnY = e.clientY;
-      }
 
       const target = e.target instanceof Element ? e.target.closest('[data-cursor], button, a') : null;
       if (target) {
@@ -196,8 +204,57 @@ export default function CustomCursor() {
     };
 
     const handleDown = (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.glowX = e.clientX;
+      pointer.glowY = e.clientY;
+      pointer.active = true;
+      lastSpawnX = e.clientX;
+      lastSpawnY = e.clientY;
+
       for (let i = 0; i < 12; i += 1) {
         spawnSparkle(e.clientX, e.clientY, 1.25, true);
+      }
+    };
+
+    const handlePointerUpOrCancel = (e) => {
+      if (e.pointerType === 'touch' || isCoarse) {
+        pointer.active = false;
+      }
+    };
+
+    // Native touch listeners guarantee smooth continuous sparkles while dragging during scroll on mobile
+    const handleTouchStart = (e) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      pointer.x = touch.clientX;
+      pointer.y = touch.clientY;
+      pointer.glowX = touch.clientX;
+      pointer.glowY = touch.clientY;
+      pointer.active = true;
+      lastSpawnX = touch.clientX;
+      lastSpawnY = touch.clientY;
+
+      for (let i = 0; i < 10; i += 1) {
+        spawnSparkle(touch.clientX, touch.clientY, 1.2, true);
+      }
+    };
+
+    const handleTouchMove = (e) => {
+      for (let i = 0; i < e.touches.length; i += 1) {
+        const touch = e.touches[i];
+        if (i === 0) {
+          pointer.x = touch.clientX;
+          pointer.y = touch.clientY;
+          pointer.active = true;
+        }
+        emitTrailAt(touch.clientX, touch.clientY);
+      }
+    };
+
+    const handleTouchEnd = (e) => {
+      if (e.touches.length === 0) {
+        pointer.active = false;
       }
     };
 
@@ -209,6 +266,12 @@ export default function CustomCursor() {
 
     window.addEventListener('pointermove', handleMove, { passive: true });
     window.addEventListener('pointerdown', handleDown, { passive: true });
+    window.addEventListener('pointerup', handlePointerUpOrCancel, { passive: true });
+    window.addEventListener('pointercancel', handlePointerUpOrCancel, { passive: true });
+    window.addEventListener('touchstart', handleTouchStart, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', handleTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', handleTouchEnd, { passive: true });
     document.addEventListener('mouseleave', handleLeave);
 
     return () => {
@@ -216,6 +279,12 @@ export default function CustomCursor() {
       window.removeEventListener('resize', resizeCanvas);
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerdown', handleDown);
+      window.removeEventListener('pointerup', handlePointerUpOrCancel);
+      window.removeEventListener('pointercancel', handlePointerUpOrCancel);
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', handleTouchEnd);
+      window.removeEventListener('touchcancel', handleTouchEnd);
       document.removeEventListener('mouseleave', handleLeave);
     };
   }, []);
@@ -223,26 +292,28 @@ export default function CustomCursor() {
   return (
     <div className="custom-cursor-layer pointer-events-none fixed inset-0 z-[60] overflow-hidden" aria-hidden="true">
       <canvas ref={canvasRef} className="pointer-events-none fixed inset-0 h-full w-full" />
-      <div
-        ref={ringRef}
-        className={`fixed top-0 left-0 flex items-center justify-center rounded-full border transition-[width,height,background-color,border-color,box-shadow] duration-200 ${
-          isActive
-            ? 'h-16 w-16 border-[#9D6B29]/75 bg-[#FFF9EE]/75 shadow-[0_0_24px_rgba(200,155,84,0.38)] backdrop-blur-[3px]'
-            : 'h-8 w-8 border-[#8A5A1E]/40 bg-[#FFFDF8]/15 shadow-[0_0_16px_rgba(223,190,132,0.28)]'
-        }`}
-      >
-        {cursorLabel && (
-          <span className="font-sans text-[8px] font-semibold tracking-[0.22em] text-[#5B3B13] uppercase">
-            {cursorLabel}
-          </span>
-        )}
+      <div className="custom-cursor-reticle">
+        <div
+          ref={ringRef}
+          className={`fixed top-0 left-0 flex items-center justify-center rounded-full border transition-[width,height,background-color,border-color,box-shadow] duration-200 ${
+            isActive
+              ? 'h-16 w-16 border-[#9D6B29]/75 bg-[#FFF9EE]/75 shadow-[0_0_24px_rgba(200,155,84,0.38)] backdrop-blur-[3px]'
+              : 'h-8 w-8 border-[#8A5A1E]/40 bg-[#FFFDF8]/15 shadow-[0_0_16px_rgba(223,190,132,0.28)]'
+          }`}
+        >
+          {cursorLabel && (
+            <span className="font-sans text-[8px] font-semibold tracking-[0.22em] text-[#5B3B13] uppercase">
+              {cursorLabel}
+            </span>
+          )}
+        </div>
+        <div
+          ref={dotRef}
+          className={`fixed top-0 left-0 rounded-full bg-[#B47A30] shadow-[0_0_10px_rgba(200,155,84,0.85)] transition-transform duration-150 ${
+            isActive ? 'h-1.5 w-1.5 scale-0' : 'h-2 w-2 scale-100'
+          }`}
+        />
       </div>
-      <div
-        ref={dotRef}
-        className={`fixed top-0 left-0 rounded-full bg-[#B47A30] shadow-[0_0_10px_rgba(200,155,84,0.85)] transition-transform duration-150 ${
-          isActive ? 'h-1.5 w-1.5 scale-0' : 'h-2 w-2 scale-100'
-        }`}
-      />
     </div>
   );
 }

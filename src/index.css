@@ -298,9 +298,9 @@
   }
 }
 
-/* Custom cursor hidden on touch/coarse pointers */
+/* Hide desktop reticle on touch/coarse pointers while keeping sparkle canvas active */
 @media (pointer: coarse), (hover: none) {
-  .custom-cursor-layer {
+  .custom-cursor-reticle {
     display: none !important;
   }
 }
