@@ -3,12 +3,15 @@ import gsap from 'gsap';
 import confetti from 'canvas-confetti';
 import { Sparkles } from 'lucide-react';
 import { useAudioEngine } from './AudioController';
-import { CELEBRATION_META } from '../data/celebrationData';
+
+const SILK_FOLDS = [0, 1, 2, 3, 4, 5];
 
 export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplete }) {
   const containerRef = useRef(null);
-  const leftDoorRef = useRef(null);
-  const rightDoorRef = useRef(null);
+  const leftCurtainRef = useRef(null);
+  const rightCurtainRef = useRef(null);
+  const leftFoldRefs = useRef([]);
+  const rightFoldRefs = useRef([]);
   const leftRibbonRef = useRef(null);
   const rightRibbonRef = useRef(null);
   const sealRef = useRef(null);
@@ -32,13 +35,29 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
 
     ctxRef.current = ctx;
 
+    const container = containerRef.current;
     const btn = buttonRef.current;
-    if (!btn || window.matchMedia('(pointer: coarse)').matches) {
+    if (!container || !btn || window.matchMedia('(pointer: coarse)').matches) {
       return () => ctx.revert();
     }
 
     const xTo = gsap.quickTo(btn, 'x', { duration: 0.45, ease: 'power3.out' });
     const yTo = gsap.quickTo(btn, 'y', { duration: 0.45, ease: 'power3.out' });
+
+    // Subtle silk sheen follows pointer across both cloth panels
+    const handleSilkSheen = (e) => {
+      const rect = container.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * 100;
+      const py = ((e.clientY - rect.top) / rect.height) * 100;
+      if (leftCurtainRef.current) {
+        leftCurtainRef.current.style.setProperty('--silk-x', `${px * 2}%`);
+        leftCurtainRef.current.style.setProperty('--silk-y', `${py}%`);
+      }
+      if (rightCurtainRef.current) {
+        rightCurtainRef.current.style.setProperty('--silk-x', `${(px - 50) * 2}%`);
+        rightCurtainRef.current.style.setProperty('--silk-y', `${py}%`);
+      }
+    };
 
     const handleMove = (e) => {
       const rect = btn.getBoundingClientRect();
@@ -53,10 +72,12 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
       yTo(0);
     };
 
+    container.addEventListener('pointermove', handleSilkSheen, { passive: true });
     btn.addEventListener('pointermove', handleMove);
     btn.addEventListener('pointerleave', handleLeave);
 
     return () => {
+      container.removeEventListener('pointermove', handleSilkSheen);
       btn.removeEventListener('pointermove', handleMove);
       btn.removeEventListener('pointerleave', handleLeave);
       ctx.revert();
@@ -125,62 +146,90 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
       // Step 1: Central wax seal unties and lifts
       tl.to(sealRef.current, {
         scale: 1.18,
-        rotate: 18,
+        rotate: 16,
         opacity: 0,
-        duration: 0.55,
+        duration: 0.52,
         ease: 'power3.inOut',
       })
-        // Step 2: Satin ribbons pull outward off-screen
+        // Step 2: Champagne satin ribbon ends slide and slacken outward
         .to(
           leftRibbonRef.current,
           {
             xPercent: -115,
-            opacity: 0.35,
-            duration: 0.72,
+            skewX: -8,
+            opacity: 0.25,
+            duration: 0.7,
             ease: 'power3.in',
           },
-          '-=0.3'
+          '-=0.28'
         )
         .to(
           rightRibbonRef.current,
           {
             xPercent: 115,
-            opacity: 0.35,
-            duration: 0.72,
+            skewX: 8,
+            opacity: 0.25,
+            duration: 0.7,
             ease: 'power3.in',
           },
           '<'
         )
-        // Step 3: Trigger Hero reveal & confetti
+        // Step 3: Reveal Hero scene & celebrate
         .add(() => {
           onUnwrapStart?.();
           fireCelebrationConfetti();
         }, '-=0.18')
-        // Step 4: 3D perspective split of cream linen doors
-        .set([leftDoorRef.current, rightDoorRef.current], {
+        // Step 4: Silk cloth curtains gather, ripple, and sweep outward smoothly
+        .set([leftCurtainRef.current, rightCurtainRef.current], {
           transformPerspective: 1200,
           transformStyle: 'preserve-3d',
         })
         .to(
-          leftDoorRef.current,
+          leftFoldRefs.current.filter(Boolean),
           {
-            rotateY: -104,
-            xPercent: -14,
-            opacity: 0,
-            transformOrigin: 'left center',
-            duration: 1.35,
-            ease: 'power3.inOut',
+            scaleX: 0.68,
+            skewY: -2.2,
+            stagger: { each: 0.035, from: 'end' },
+            duration: 0.9,
+            ease: 'power2.inOut',
           },
-          '-=0.12'
+          '-=0.15'
         )
         .to(
-          rightDoorRef.current,
+          rightFoldRefs.current.filter(Boolean),
           {
-            rotateY: 104,
-            xPercent: 14,
+            scaleX: 0.68,
+            skewY: 2.2,
+            stagger: { each: 0.035, from: 'start' },
+            duration: 0.9,
+            ease: 'power2.inOut',
+          },
+          '<'
+        )
+        .to(
+          leftCurtainRef.current,
+          {
+            xPercent: -104,
+            scaleX: 0.72,
+            skewX: 5,
+            rotateY: -18,
+            opacity: 0,
+            transformOrigin: 'left center',
+            duration: 1.45,
+            ease: 'power3.inOut',
+          },
+          '<'
+        )
+        .to(
+          rightCurtainRef.current,
+          {
+            xPercent: 104,
+            scaleX: 0.72,
+            skewX: -5,
+            rotateY: 18,
             opacity: 0,
             transformOrigin: 'right center',
-            duration: 1.35,
+            duration: 1.45,
             ease: 'power3.inOut',
           },
           '<'
@@ -203,43 +252,59 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
       role="dialog"
       aria-modal="true"
       aria-labelledby="door-gate-heading"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#EFE4D1]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#EFE2CE]"
     >
-      {/* Left Heavy Cream-Linen Door */}
+      {/* Left Flowing Satin Silk Curtain */}
       <div
-        ref={leftDoorRef}
-        className="door-matte-texture relative h-full w-1/2 border-r border-[#C89B54]/35 shadow-[inset_-24px_0_55px_rgba(92,70,44,0.14)]"
+        ref={leftCurtainRef}
+        className="silk-curtain-panel relative flex h-full w-1/2 overflow-hidden border-r border-[#C89B54]/25 shadow-[inset_-22px_0_48px_rgba(120,86,44,0.16)]"
       >
-        <div className="editorial-grain absolute inset-0" />
-        <div className="pointer-events-none absolute inset-6 border border-[#C89B54]/28 sm:inset-12">
-          <div className="absolute inset-3 border border-[#231B15]/[0.06]" />
-        </div>
-        <div className="pointer-events-none absolute top-10 left-10 hidden font-sans text-[10px] tracking-[0.32em] text-[#66574A] uppercase sm:block sm:top-16 sm:left-16">
-          {CELEBRATION_META.edition}
-        </div>
+        <div className="editorial-grain absolute inset-0 z-10" />
+        {/* Sculpted flowing silk pleats */}
+        {SILK_FOLDS.map((fold, idx) => (
+          <div
+            key={`left-${fold}`}
+            ref={(el) => {
+              leftFoldRefs.current[idx] = el;
+            }}
+            style={{ animationDelay: `${idx * 0.55}s` }}
+            className="silk-fold-left animate-silk-fold h-full flex-1"
+          />
+        ))}
+        {/* Soft specular top-down drape shadow */}
         <div
           aria-hidden="true"
-          className="absolute top-1/2 right-5 h-24 w-[2px] -translate-y-1/2 bg-gradient-to-b from-transparent via-[#B47A30]/70 to-transparent sm:right-8"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FFFDF8]/35 via-transparent to-[#B8976B]/22"
         />
       </div>
 
-      {/* Right Heavy Cream-Linen Door */}
+      {/* Right Flowing Satin Silk Curtain */}
       <div
-        ref={rightDoorRef}
-        className="door-matte-texture relative h-full w-1/2 border-l border-[#C89B54]/35 shadow-[inset_24px_0_55px_rgba(92,70,44,0.14)]"
+        ref={rightCurtainRef}
+        className="silk-curtain-panel relative flex h-full w-1/2 overflow-hidden border-l border-[#C89B54]/25 shadow-[inset_22px_0_48px_rgba(120,86,44,0.16)]"
       >
-        <div className="editorial-grain absolute inset-0" />
-        <div className="pointer-events-none absolute inset-6 border border-[#C89B54]/28 sm:inset-12">
-          <div className="absolute inset-3 border border-[#231B15]/[0.06]" />
-        </div>
-        <div className="pointer-events-none absolute right-10 bottom-10 hidden font-sans text-[10px] tracking-[0.32em] text-[#66574A] uppercase sm:block sm:right-16 sm:bottom-16">
-          {CELEBRATION_META.dateLabel}
-        </div>
+        <div className="editorial-grain absolute inset-0 z-10" />
+        {SILK_FOLDS.map((fold, idx) => (
+          <div
+            key={`right-${fold}`}
+            ref={(el) => {
+              rightFoldRefs.current[idx] = el;
+            }}
+            style={{ animationDelay: `${idx * 0.55 + 0.3}s` }}
+            className="silk-fold-right animate-silk-fold h-full flex-1"
+          />
+        ))}
         <div
           aria-hidden="true"
-          className="absolute top-1/2 left-5 h-24 w-[2px] -translate-y-1/2 bg-gradient-to-b from-transparent via-[#B47A30]/70 to-transparent sm:left-8"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FFFDF8]/35 via-transparent to-[#B8976B]/22"
         />
       </div>
+
+      {/* Center Gathered Seam Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-1/2 z-[8] w-16 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#9A6C2E]/12 to-transparent blur-sm"
+      />
 
       {/* Gleaming Champagne Satin Ribbon (Left & Right Halves) */}
       <div
@@ -247,10 +312,10 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
         className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 items-center"
       >
         <div ref={leftRibbonRef} className="satin-ribbon h-11 w-1/2 origin-left sm:h-14">
-          <div className="h-full w-full border-y border-[#FFF9EC]/65" />
+          <div className="h-full w-full border-y border-[#FFF9EC]/75" />
         </div>
         <div ref={rightRibbonRef} className="satin-ribbon h-11 w-1/2 origin-right sm:h-14">
-          <div className="h-full w-full border-y border-[#FFF9EC]/65" />
+          <div className="h-full w-full border-y border-[#FFF9EC]/75" />
         </div>
       </div>
 
@@ -259,7 +324,7 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
         ref={sealRef}
         className="relative z-20 flex flex-col items-center justify-center px-6 text-center"
       >
-        <p className="mb-5 rounded-full border border-[#C89B54]/35 bg-[#FFFDF8]/80 px-4 py-1 font-sans text-[10px] font-medium tracking-[0.3em] text-[#66574A] uppercase backdrop-blur-sm">
+        <p className="mb-5 rounded-full border border-[#C89B54]/45 bg-[#FFFDF8]/85 px-4 py-1 font-sans text-[10px] font-medium tracking-[0.3em] text-[#66574A] uppercase shadow-sm backdrop-blur-sm">
           A Private Celebration For {celebrantName}
         </p>
 
@@ -273,7 +338,7 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
           onClick={handleUnwrap}
           disabled={isUnwrapping}
           data-cursor="UNWRAP"
-          className="group relative flex h-44 w-44 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-[#E8CF9F] bg-gradient-to-br from-[#B86350] via-[#9C4838] to-[#743124] shadow-[0_24px_60px_rgba(74,40,26,0.34),0_0_55px_rgba(223,190,132,0.45)] transition-[transform,box-shadow,border-color] duration-300 hover:scale-105 hover:border-[#FFF9EC] hover:shadow-[0_28px_72px_rgba(74,40,26,0.4),0_0_75px_rgba(223,190,132,0.65)] active:scale-95 sm:h-48 sm:w-48"
+          className="group relative flex h-44 w-44 cursor-pointer flex-col items-center justify-center rounded-full border-2 border-[#E8CF9F] bg-gradient-to-br from-[#B86350] via-[#9C4838] to-[#743124] shadow-[0_24px_60px_rgba(74,40,26,0.34),0_0_55px_rgba(223,190,132,0.5)] transition-[transform,box-shadow,border-color] duration-300 hover:scale-105 hover:border-[#FFF9EC] hover:shadow-[0_28px_72px_rgba(74,40,26,0.4),0_0_75px_rgba(223,190,132,0.7)] active:scale-95 sm:h-48 sm:w-48"
         >
           <span
             aria-hidden="true"
@@ -296,7 +361,7 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
           </span>
         </button>
 
-        <p className="mt-6 max-w-xs rounded-full bg-[#FAF5EC]/75 px-4 py-1.5 font-sans text-[11px] leading-relaxed text-[#66574A] backdrop-blur-sm">
+        <p className="mt-6 max-w-xs rounded-full bg-[#FAF5EC]/80 px-4 py-1.5 font-sans text-[11px] leading-relaxed text-[#66574A] shadow-sm backdrop-blur-sm">
           Turn your sound on — music &amp; sparkles await inside.
         </p>
       </div>

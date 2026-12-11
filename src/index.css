@@ -78,18 +78,74 @@
   pointer-events: none;
 }
 
-/* Heavy-textured warm linen/cream architectural door */
-.door-matte-texture {
-  background-color: #F3EAD9;
+/* Flowing cream satin silk curtain cloth texture */
+.silk-curtain-panel {
+  --silk-x: 50%;
+  --silk-y: 45%;
+  background-color: #EFE2CE;
   background-image:
-    radial-gradient(circle at 50% 35%, rgba(200, 155, 84, 0.16), transparent 62%),
+    radial-gradient(
+      circle 520px at var(--silk-x) var(--silk-y),
+      rgba(255, 253, 248, 0.72) 0%,
+      rgba(246, 232, 206, 0.32) 45%,
+      transparent 75%
+    ),
+    linear-gradient(
+      115deg,
+      rgba(255, 252, 245, 0.55) 0%,
+      rgba(227, 207, 177, 0.45) 22%,
+      rgba(255, 251, 242, 0.7) 38%,
+      rgba(211, 186, 149, 0.5) 56%,
+      rgba(250, 241, 225, 0.68) 74%,
+      rgba(202, 175, 138, 0.45) 90%,
+      rgba(255, 250, 240, 0.52) 100%
+    ),
     repeating-linear-gradient(
       90deg,
-      rgba(35, 27, 21, 0.025) 0px,
-      rgba(35, 27, 21, 0.025) 1px,
-      transparent 1px,
-      transparent 38px
+      rgba(255, 253, 249, 0.42) 0px,
+      rgba(255, 253, 249, 0.08) 28px,
+      rgba(168, 134, 92, 0.14) 58px,
+      rgba(255, 252, 244, 0.36) 92px,
+      rgba(182, 148, 106, 0.12) 128px
     );
+  background-blend-mode: soft-light, normal, normal;
+}
+
+.silk-fold-left {
+  background: linear-gradient(
+    90deg,
+    rgba(160, 128, 88, 0.16) 0%,
+    rgba(255, 252, 246, 0.62) 38%,
+    rgba(232, 213, 184, 0.2) 68%,
+    rgba(148, 114, 74, 0.18) 100%
+  );
+}
+
+.silk-fold-right {
+  background: linear-gradient(
+    270deg,
+    rgba(160, 128, 88, 0.16) 0%,
+    rgba(255, 252, 246, 0.62) 38%,
+    rgba(232, 213, 184, 0.2) 68%,
+    rgba(148, 114, 74, 0.18) 100%
+  );
+}
+
+@keyframes silk-breathe {
+  0%, 100% {
+    transform: scaleX(1) translateY(0px);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scaleX(1.04) translateY(-4px);
+    opacity: 0.92;
+  }
+}
+
+.animate-silk-fold {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: silk-breathe 6.5s ease-in-out infinite;
+  }
 }
 
 /* Gleaming champagne-gold satin ribbon sheen */
