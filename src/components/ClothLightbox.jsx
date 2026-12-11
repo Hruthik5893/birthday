@@ -1,7 +1,99 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import { createPortal } from 'react-dom';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { X } from 'lucide-react';
+import { useAudioEngine } from './AudioController';
+
+const ClothLightboxContext = createContext(null);
+
+export function useClothLightbox() {
+  const ctx = useContext(ClothLightboxContext);
+  if (!ctx) {
+    throw new Error('useClothLightbox must be used inside ClothLightboxProvider');
+  }
+  return ctx;
+}
+
+export function ClothLightboxProvider({ children, onLockScroll }) {
+  const [activeRequest, setActiveRequest] = useState(null);
+  const { playTickSound } = useAudioEngine();
+  const onLockScrollRef = useRef(onLockScroll);
+  onLockScrollRef.current = onLockScroll;
+
+  useEffect(() => {
+    return () => {
+      onLockScrollRef.current?.(false);
+    };
+  }, []);
+
+  const openCloth = useCallback(
+    ({ id, imagePath, label = '', title = '', originEl, onClose }) => {
+      if (!imagePath || !originEl) return;
+      playTickSound();
+      onLockScrollRef.current?.(true);
+
+      setActiveRequest({
+        id,
+        imagePath,
+        label,
+        title,
+        getOriginRect: () => {
+          const imgEl = originEl.querySelector('img');
+          return (imgEl || originEl).getBoundingClientRect();
+        },
+        getOriginImageEl: () => originEl.querySelector('img') || null,
+        returnFocusEl: originEl,
+        onClose,
+      });
+    },
+    [playTickSound]
+  );
+
+  const handleCloseComplete = useCallback(() => {
+    setActiveRequest((prev) => {
+      prev?.onClose?.();
+      onLockScrollRef.current?.(false);
+      if (prev?.returnFocusEl && typeof prev.returnFocusEl.focus === 'function') {
+        window.requestAnimationFrame(() => {
+          prev.returnFocusEl.focus({ preventScroll: true });
+        });
+      }
+      return null;
+    });
+  }, []);
+
+  const value = {
+    activeId: activeRequest?.id || null,
+    openCloth,
+  };
+
+  return (
+    <ClothLightboxContext.Provider value={value}>
+      {children}
+      {activeRequest &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <ClothLightbox
+            key={activeRequest.id}
+            item={{ label: activeRequest.label, title: activeRequest.title }}
+            imagePath={activeRequest.imagePath}
+            getOriginRect={activeRequest.getOriginRect}
+            getOriginImageEl={activeRequest.getOriginImageEl}
+            onCloseComplete={handleCloseComplete}
+          />,
+          document.body
+        )}
+    </ClothLightboxContext.Provider>
+  );
+}
 
 export default function ClothLightbox({
   item,
@@ -33,7 +125,7 @@ export default function ClothLightbox({
     const resolvedUrl = `${base}${imagePath.replace(/^\/+/, '')}`;
     const startRect = getOriginRectRef.current?.();
 
-    if (!startRect) {
+    if (!startRect || startRect.width === 0 || startRect.height === 0) {
       onCloseCompleteRef.current?.();
       return undefined;
     }
@@ -44,7 +136,7 @@ export default function ClothLightbox({
       const maxH = vh * 0.72;
       const maxW = vw * 0.84;
       let targetW = Math.min(maxW, 480);
-      let targetH = targetW * 1.25; // 4:5 portrait ratio
+      let targetH = targetW * 1.25;
       if (targetH > maxH) {
         targetH = maxH;
         targetW = targetH / 1.25;
@@ -59,7 +151,6 @@ export default function ClothLightbox({
 
     const targetRect = computeTargetRect();
 
-    // Reduced-motion or non-WebGL fallback: smooth cloth-inspired scale & translate
     const runFallbackAnimation = () => {
       setUseFallback(true);
       const card = fallbackCardRef.current;
@@ -153,7 +244,6 @@ export default function ClothLightbox({
     const camera = new THREE.PerspectiveCamera(fov, W / H, 1, 4000);
     camera.position.set(0, 0, perspective);
 
-    // Warm cream studio lighting across cloth folds
     const ambient = new THREE.AmbientLight(0xfff6e8, 1.85);
     scene.add(ambient);
 
@@ -165,7 +255,6 @@ export default function ClothLightbox({
     rimLight.position.set(320, -240, 420);
     scene.add(rimLight);
 
-    // Subdivided cloth mesh (1x1 unit scaled by animated w/h)
     const cols = 26;
     const rows = 32;
     const geo = new THREE.PlaneGeometry(1, 1, cols, rows);
@@ -192,7 +281,6 @@ export default function ClothLightbox({
     const mesh = new THREE.Mesh(geo, material);
     scene.add(mesh);
 
-    // Load texture with object-cover + object-[50%_22%] framing matching EditorialArtwork
     let disposed = false;
     let textureRef = null;
     const applyCoverUVs = (imgW, imgH, meshW, meshH) => {
@@ -201,7 +289,6 @@ export default function ClothLightbox({
       const rx = screenRatio < imageRatio ? (meshW / meshH) / (imgW / imgH) : 1;
       const ry = screenRatio < imageRatio ? 1 : (meshH / meshW) / (imgH / imgW);
       const offsetX = (1 - rx) * 0.5;
-      // Align 22% from top (matching object-[50%_22%])
       const offsetY = (1 - ry) * 0.78;
 
       for (let i = 0; i < uvAttr.count; i += 1) {
@@ -222,7 +309,12 @@ export default function ClothLightbox({
       material.map = tex;
       material.color.set('#FFFFFF');
       material.needsUpdate = true;
-      applyCoverUVs(existingImg.naturalWidth, existingImg.naturalHeight, targetRect.width, targetRect.height);
+      applyCoverUVs(
+        existingImg.naturalWidth,
+        existingImg.naturalHeight,
+        targetRect.width,
+        targetRect.height
+      );
     } else {
       const loader = new THREE.TextureLoader();
       loader.load(
@@ -253,13 +345,8 @@ export default function ClothLightbox({
       width: startRect.width,
       height: startRect.height,
       wave: 0,
-      tiltX: 0,
-      tiltY: 0,
-      velX: 0,
-      velY: 0,
     };
 
-    // Expand cloth out from the clicked image's exact position
     gsap.to(backdropRef.current, { opacity: 1, duration: 0.55, ease: 'power2.out' });
 
     const expandTl = gsap.timeline();
@@ -299,7 +386,6 @@ export default function ClothLightbox({
       );
     }
 
-    // Gentle breeze ripple tracking pointer over expanded cloth
     const pointerWave = { x: 0, y: 0 };
     const handlePointerMove = (e) => {
       const nx = e.clientX / window.innerWidth - 0.5;
@@ -318,7 +404,6 @@ export default function ClothLightbox({
     };
     window.addEventListener('resize', handleResize);
 
-    // Close handler: surge cloth ripple & fly back smoothly into the exact slot rect
     closeFnRef.current = () => {
       const endRect = getOriginRectRef.current?.() || startRect;
       expandTl.kill();
@@ -377,7 +462,6 @@ export default function ClothLightbox({
         const bx = basePos[i * 3];
         const by = basePos[i * 3 + 1];
 
-        // Cloth vertex billowing: diagonal ripple + corner drag + gentle ambient fabric wave
         const distFromCenter = Math.hypot(bx, by);
         const ripple =
           Math.sin(bx * 6.5 - t * 1.6) * Math.cos(by * 5.2 + t * 1.15) * 44 * waveAmp;
@@ -446,17 +530,15 @@ export default function ClothLightbox({
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Memory Plate ${item.label}`}
+      aria-label={item.title || `Memory Plate ${item.label}`}
       className="fixed inset-0 z-[55] flex items-center justify-center"
     >
-      {/* Backdrop */}
       <div
         ref={backdropRef}
         onClick={triggerClose}
         className="absolute inset-0 bg-[#231B15]/55 opacity-0 backdrop-blur-md"
       />
 
-      {/* 3D Cloth WebGL Canvas */}
       {!useFallback && (
         <canvas
           ref={canvasRef}
@@ -465,7 +547,6 @@ export default function ClothLightbox({
         />
       )}
 
-      {/* Fallback / Reduced-motion Animated Plate */}
       {useFallback && (
         <div
           ref={fallbackCardRef}
@@ -474,29 +555,32 @@ export default function ClothLightbox({
         >
           <img
             src={resolvedUrl}
-            alt={`Memory plate ${item.label}`}
+            alt={item.title || `Memory plate ${item.label}`}
             className="h-full w-full rounded-[2px] object-cover object-[50%_22%]"
           />
         </div>
       )}
 
-      {/* Floating Close Button & Plate Caption */}
       <div
         ref={uiRef}
         className="pointer-events-none fixed inset-x-0 bottom-7 z-20 flex flex-col items-center gap-3 px-6 opacity-0 sm:bottom-10"
       >
-        <div className="pointer-events-auto flex items-center gap-4 rounded-full border border-[#C89B54]/55 bg-[#FFFDF8]/92 px-5 py-2.5 shadow-[0_18px_45px_rgba(35,27,21,0.28)] backdrop-blur-md">
-          <span className="font-sans text-[10px] font-semibold tracking-[0.26em] text-[#8A5A1E] uppercase">
-            Plate {item.label}
-          </span>
-          <span className="h-3 w-px bg-[#231B15]/15" aria-hidden="true" />
+        <div className="pointer-events-auto flex max-w-[90vw] items-center gap-4 rounded-full border border-[#C89B54]/55 bg-[#FFFDF8]/92 px-5 py-2.5 shadow-[0_18px_45px_rgba(35,27,21,0.28)] backdrop-blur-md">
+          {(item.label || item.title) && (
+            <>
+              <span className="truncate font-sans text-[10px] font-semibold tracking-[0.22em] text-[#8A5A1E] uppercase">
+                {item.title || `Plate ${item.label}`}
+              </span>
+              <span className="h-3 w-px shrink-0 bg-[#231B15]/15" aria-hidden="true" />
+            </>
+          )}
           <button
             ref={closeBtnRef}
             type="button"
             onClick={triggerClose}
             aria-label="Close expanded memory"
             data-cursor="CLOSE"
-            className="inline-flex cursor-pointer items-center gap-1.5 font-sans text-[10px] font-semibold tracking-[0.22em] text-[#231B15] uppercase transition-colors hover:text-[#9C4838]"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 font-sans text-[10px] font-semibold tracking-[0.22em] text-[#231B15] uppercase transition-colors hover:text-[#9C4838]"
           >
             <span>Fold Back</span>
             <X className="h-3.5 w-3.5" aria-hidden="true" />

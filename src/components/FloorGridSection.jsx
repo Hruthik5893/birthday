@@ -1,10 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import EditorialArtwork from './EditorialArtwork';
-import ClothLightbox from './ClothLightbox';
-import { useAudioEngine } from './AudioController';
+import { useClothLightbox } from './ClothLightbox';
 import { GALLERY_MEDIA_IMAGES } from '../data/celebrationData';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -18,7 +16,6 @@ const FLOOR_PALETTES = [
   { bg: '#F8EFE0', accent: '#B48032', secondary: '#C97A63' },
 ];
 
-// Sparse 8-column grid coordinates adapted directly from Codrops ScrollAnimationsGrid Demo 11
 const FLOOR_GRID_ITEMS = [
   { r: 1, c: 4, imgIdx: 0, label: '01' },
   { r: 1, c: 1, imgIdx: 1, label: '02' },
@@ -52,28 +49,14 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-export default function FloorGridSection({ celebrantName, onLockScroll }) {
+export default function FloorGridSection({ celebrantName }) {
   const sectionRef = useRef(null);
   const slotRefs = useRef([]);
   const cardRefs = useRef([]);
   const activeIdxRef = useRef(null);
   const forceUpdateRef = useRef(null);
 
-  const [activeIdx, setActiveIdx] = useState(null);
-  const { playTickSound } = useAudioEngine();
-
-  useEffect(() => {
-    activeIdxRef.current = activeIdx;
-    if (forceUpdateRef.current) {
-      forceUpdateRef.current();
-    }
-  }, [activeIdx]);
-
-  useEffect(() => {
-    return () => {
-      onLockScroll?.(false);
-    };
-  }, [onLockScroll]);
+  const { openCloth } = useClothLightbox();
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -182,48 +165,23 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
     };
   }, []);
 
-  const handleOpenItem = (idx) => {
-    playTickSound();
-    // Set synchronously BEFORE child ClothLightbox mounts & reads getOriginRect()
+  const handleOpenItem = (idx, item, image) => {
+    const el = cardRefs.current[idx];
+    if (!el) return;
     activeIdxRef.current = idx;
-    onLockScroll?.(true);
-    setActiveIdx(idx);
+    forceUpdateRef.current?.();
+
+    openCloth({
+      id: `floor-${item.label}`,
+      imagePath: image,
+      label: item.label,
+      originEl: el,
+      onClose: () => {
+        activeIdxRef.current = null;
+        forceUpdateRef.current?.();
+      },
+    });
   };
-
-  const getOriginRect = useCallback(() => {
-    const idx = activeIdxRef.current;
-    if (idx === null) return null;
-    const card = cardRefs.current[idx];
-    if (!card) return null;
-    const imgEl = card.querySelector('img');
-    return (imgEl || card).getBoundingClientRect();
-  }, []);
-
-  const getOriginImageEl = useCallback(() => {
-    const idx = activeIdxRef.current;
-    if (idx === null) return null;
-    return cardRefs.current[idx]?.querySelector('img') || null;
-  }, []);
-
-  const handleCloseComplete = useCallback(() => {
-    const closingIdx = activeIdxRef.current;
-    activeIdxRef.current = null;
-    setActiveIdx(null);
-    onLockScroll?.(false);
-    if (forceUpdateRef.current) {
-      forceUpdateRef.current();
-    }
-    if (closingIdx !== null) {
-      window.requestAnimationFrame(() => {
-        cardRefs.current[closingIdx]?.focus({ preventScroll: true });
-      });
-    }
-  }, [onLockScroll]);
-
-  const activeItem = activeIdx !== null ? FLOOR_GRID_ITEMS[activeIdx] : null;
-  const activeImage = activeItem
-    ? GALLERY_MEDIA_IMAGES[activeItem.imgIdx % GALLERY_MEDIA_IMAGES.length]
-    : '';
 
   return (
     <section
@@ -232,7 +190,6 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
       aria-labelledby="floor-grid-heading"
       className="floor-grid-stage relative border-t border-[#231B15]/10 bg-gradient-to-b from-[#FAF5EC] via-[#F4EBDD] to-[#EFE2CE] px-4 py-24 sm:px-10 sm:py-32"
     >
-      {/* Soft top horizon glow matching Demo 11's luminous backdrop */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -242,7 +199,6 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
         }}
       />
 
-      {/* Editorial Heading */}
       <div className="relative z-10 mx-auto mb-16 max-w-7xl px-2 sm:mb-24 sm:px-4">
         <p className="font-sans text-[10px] font-medium tracking-[0.32em] text-[#9E6E2D] uppercase">
           Chapter IV — Rising Horizon
@@ -261,7 +217,6 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
         </div>
       </div>
 
-      {/* Codrops Demo 11 8-Column Sparse Floor Grid */}
       <div className="floor-grid relative z-10 mx-auto w-full">
         {FLOOR_GRID_ITEMS.map((item, idx) => {
           const palette = FLOOR_PALETTES[idx % FLOOR_PALETTES.length];
@@ -281,7 +236,7 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}
-                onClick={() => handleOpenItem(idx)}
+                onClick={() => handleOpenItem(idx, item, image)}
                 aria-label={`Expand memory plate ${item.label}`}
                 data-cursor="UNFURL"
                 className="floor-grid__card relative z-20 block cursor-pointer rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-1 text-left shadow-[0_18px_40px_rgba(74,52,28,0.12)] transition-[border-color,box-shadow] duration-300 hover:border-[#9E6E2D] hover:shadow-[0_24px_55px_rgba(140,95,40,0.24)] sm:p-1.5"
@@ -303,27 +258,12 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
         })}
       </div>
 
-      {/* Demo 11 Poetic Interlude Closing */}
       <div className="relative z-10 mx-auto mt-24 max-w-4xl px-2 text-center sm:mt-32">
         <p className="font-serif text-3xl leading-snug text-[#231B15] sm:text-5xl">
           To the creators of warmth, wonder, and unforgettable evenings—every year with you feels
           timeless.
         </p>
       </div>
-
-      {/* Portal to document.body escapes .floor-grid-stage perspective containing block */}
-      {activeItem &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <ClothLightbox
-            item={activeItem}
-            imagePath={activeImage}
-            getOriginRect={getOriginRect}
-            getOriginImageEl={getOriginImageEl}
-            onCloseComplete={handleCloseComplete}
-          />,
-          document.body
-        )}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import EditorialArtwork from './EditorialArtwork';
+import { useClothLightbox } from './ClothLightbox';
 import { GALLERY_MEDIA_IMAGES } from '../data/celebrationData';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -37,20 +38,40 @@ const COLUMN_GROUPS = [
   { speed: -1, cells: [9, 3, 5] },
 ];
 
-function TileCard({ tileId }) {
+function TileCard({ tileId, tileKey }) {
+  const { activeId, openCloth } = useClothLightbox();
+
   if (tileId === null || tileId === undefined) {
     return <div className="tiles__line-img" aria-hidden="true" />;
   }
   const palette = TILE_PALETTES[tileId % TILE_PALETTES.length];
   const image = GALLERY_MEDIA_IMAGES[tileId % GALLERY_MEDIA_IMAGES.length];
+  const label = String((tileId % GALLERY_MEDIA_IMAGES.length) + 1).padStart(2, '0');
+  const isHidden = activeId === tileKey;
 
   return (
-    <div
-      className="tiles__line-img border border-[#C89B54]/30 bg-[#FFFDF8] p-1.5 shadow-[0_14px_34px_rgba(74,52,28,0.1)] sm:p-2"
-      aria-hidden="true"
+    <button
+      type="button"
+      onClick={(e) =>
+        openCloth({
+          id: tileKey,
+          imagePath: image,
+          label,
+          originEl: e.currentTarget,
+        })
+      }
+      aria-label={`Expand memory tile ${label}`}
+      data-cursor="UNFURL"
+      className={`tiles__line-img block cursor-pointer border border-[#C89B54]/30 bg-[#FFFDF8] p-1.5 text-left shadow-[0_14px_34px_rgba(74,52,28,0.1)] transition-[border-color,opacity] duration-200 hover:border-[#9E6E2D] sm:p-2 ${
+        isHidden ? 'opacity-0' : 'opacity-100'
+      }`}
     >
-      <EditorialArtwork image={image} palette={palette} className="h-full w-full rounded-[2px]" />
-    </div>
+      <EditorialArtwork
+        image={image}
+        palette={palette}
+        className="pointer-events-none h-full w-full rounded-[2px]"
+      />
+    </button>
   );
 }
 
@@ -104,7 +125,7 @@ export function TileRotatedSection({ celebrantName }) {
             className="tiles__line"
           >
             {row.cells.map((cell, cellIdx) => (
-              <TileCard key={`${rowIdx}-${cellIdx}`} tileId={cell} />
+              <TileCard key={`${rowIdx}-${cellIdx}`} tileId={cell} tileKey={`rot-${rowIdx}-${cellIdx}`} />
             ))}
           </div>
         ))}
@@ -250,7 +271,7 @@ export function TileHorizontalWallAndBreakout({ celebrantName }) {
               className="tiles__line"
             >
               {row.cells.map((cell, cellIdx) => (
-                <TileCard key={`${rowIdx}-${cellIdx}`} tileId={cell} />
+                <TileCard key={`${rowIdx}-${cellIdx}`} tileId={cell} tileKey={`wall-${rowIdx}-${cellIdx}`} />
               ))}
             </div>
           ))}
@@ -330,7 +351,7 @@ export function TileColumnsSection() {
             className="tiles__line"
           >
             {col.cells.map((cell, cellIdx) => (
-              <TileCard key={`${colIdx}-${cellIdx}`} tileId={cell} />
+              <TileCard key={`${colIdx}-${cellIdx}`} tileId={cell} tileKey={`col-${colIdx}-${cellIdx}`} />
             ))}
           </div>
         ))}

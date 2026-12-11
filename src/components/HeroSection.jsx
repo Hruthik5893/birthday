@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown } from 'lucide-react';
 import EditorialArtwork from './EditorialArtwork';
+import { useClothLightbox } from './ClothLightbox';
 import {
   GALLERY_MEDIA_IMAGES,
   HERO_FEATURE_VIDEO,
@@ -72,6 +73,22 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
   const workSectionRef = useRef(null);
   const workItemRefs = useRef([]);
   const ghostItemRefs = useRef([]);
+  const { activeId, openCloth } = useClothLightbox();
+
+  const handleOpenChapterCard = (chapterIdx, card, cardKey, el) => {
+    if (!card.image) return;
+    const itemEl = workItemRefs.current[chapterIdx];
+    const overlayEl = itemEl?.querySelector('[data-work="item-overlay"]');
+    if (overlayEl && parseFloat(window.getComputedStyle(overlayEl).opacity) > 0.45) {
+      return;
+    }
+    openCloth({
+      id: cardKey,
+      imagePath: card.image,
+      label: card.label,
+      originEl: el,
+    });
+  };
 
   const [isReducedMotion, setIsReducedMotion] = useState(() =>
     typeof window !== 'undefined'
@@ -391,20 +408,47 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
               >
                 <div className="mx-auto max-w-7xl">
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                    {chapter.cards.map((card) => (
-                      <div
-                        key={card.label}
-                        className="aspect-[3/4] max-h-[46vh] overflow-hidden rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-2 shadow-md"
-                      >
-                        <EditorialArtwork
-                          image={card.image}
-                          video={card.video}
-                          alt={card.label}
-                          palette={card.palette}
-                          className="h-full w-full rounded-[2px]"
-                        />
-                      </div>
-                    ))}
+                    {chapter.cards.map((card, cardIdx) => {
+                      const cardKey = `sec2-static-${chapter.id}-${cardIdx}`;
+                      return card.image ? (
+                        <button
+                          key={card.label}
+                          type="button"
+                          onClick={(e) =>
+                            openCloth({
+                              id: cardKey,
+                              imagePath: card.image,
+                              label: card.label,
+                              originEl: e.currentTarget,
+                            })
+                          }
+                          aria-label={`Expand ${card.label}`}
+                          data-cursor="UNFURL"
+                          className={`aspect-[3/4] max-h-[46vh] cursor-pointer overflow-hidden rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-2 text-left shadow-md transition-opacity duration-200 ${
+                            activeId === cardKey ? 'opacity-0' : 'opacity-100'
+                          }`}
+                        >
+                          <EditorialArtwork
+                            image={card.image}
+                            alt={card.label}
+                            palette={card.palette}
+                            className="pointer-events-none h-full w-full rounded-[2px]"
+                          />
+                        </button>
+                      ) : (
+                        <div
+                          key={card.label}
+                          className="aspect-[3/4] max-h-[46vh] overflow-hidden rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-2 shadow-md"
+                        >
+                          <EditorialArtwork
+                            video={card.video}
+                            alt={card.label}
+                            palette={card.palette}
+                            className="h-full w-full rounded-[2px]"
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                   <div className="mt-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
                     <h2 className="font-serif text-5xl leading-none text-[#231B15] sm:text-7xl">
@@ -448,26 +492,54 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
 
                   <div className="relative z-10 flex w-full flex-col justify-around px-6 py-8 sm:px-12 sm:py-10">
                     <div className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-center gap-[2.5vw]">
-                      {chapter.cards.map((card) => (
-                        <div
-                          key={card.label}
-                          data-work="video"
-                          className="aspect-[3/4] max-h-[46vh] flex-1 overflow-hidden rounded-sm border border-[#C89B54]/55 bg-[#FFFDF8] p-1.5 shadow-[0_24px_60px_rgba(74,52,28,0.18)] sm:p-2"
-                        >
-                          <div className="relative h-full w-full overflow-hidden rounded-[2px]">
-                            <EditorialArtwork
-                              image={card.image}
-                              video={card.video}
-                              alt={card.label}
-                              palette={card.palette}
-                              className="animate-ambient-plate h-full w-full"
-                            />
-                            <span className="absolute bottom-2 left-3 rounded-full bg-[#FFFDF8]/90 px-2.5 py-0.5 font-sans text-[9px] font-medium tracking-[0.22em] text-[#5C4E42] uppercase shadow-sm backdrop-blur-sm">
-                              {card.label}
-                            </span>
+                      {chapter.cards.map((card, cardIdx) => {
+                        const cardKey = `sec2-${chapter.id}-${cardIdx}`;
+                        return card.image ? (
+                          <button
+                            key={card.label}
+                            type="button"
+                            data-work="video"
+                            onClick={(e) =>
+                              handleOpenChapterCard(idx, card, cardKey, e.currentTarget)
+                            }
+                            aria-label={`Expand ${card.label}`}
+                            data-cursor="UNFURL"
+                            className={`pointer-events-auto aspect-[3/4] max-h-[46vh] flex-1 cursor-pointer overflow-hidden rounded-sm border border-[#C89B54]/55 bg-[#FFFDF8] p-1.5 text-left shadow-[0_24px_60px_rgba(74,52,28,0.18)] transition-[border-color,opacity] duration-200 hover:border-[#9E6E2D] sm:p-2 ${
+                              activeId === cardKey ? 'opacity-0' : 'opacity-100'
+                            }`}
+                          >
+                            <div className="pointer-events-none relative h-full w-full overflow-hidden rounded-[2px]">
+                              <EditorialArtwork
+                                image={card.image}
+                                alt={card.label}
+                                palette={card.palette}
+                                className="animate-ambient-plate h-full w-full"
+                              />
+                              <span className="absolute bottom-2 left-3 rounded-full bg-[#FFFDF8]/90 px-2.5 py-0.5 font-sans text-[9px] font-medium tracking-[0.22em] text-[#5C4E42] uppercase shadow-sm backdrop-blur-sm">
+                                {card.label}
+                              </span>
+                            </div>
+                          </button>
+                        ) : (
+                          <div
+                            key={card.label}
+                            data-work="video"
+                            className="aspect-[3/4] max-h-[46vh] flex-1 overflow-hidden rounded-sm border border-[#C89B54]/55 bg-[#FFFDF8] p-1.5 shadow-[0_24px_60px_rgba(74,52,28,0.18)] sm:p-2"
+                          >
+                            <div className="relative h-full w-full overflow-hidden rounded-[2px]">
+                              <EditorialArtwork
+                                video={card.video}
+                                alt={card.label}
+                                palette={card.palette}
+                                className="animate-ambient-plate h-full w-full"
+                              />
+                              <span className="absolute bottom-2 left-3 rounded-full bg-[#FFFDF8]/90 px-2.5 py-0.5 font-sans text-[9px] font-medium tracking-[0.22em] text-[#5C4E42] uppercase shadow-sm backdrop-blur-sm">
+                                {card.label}
+                              </span>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     <div className="relative flex flex-col items-start justify-between gap-6 pt-4 sm:flex-row sm:items-end">

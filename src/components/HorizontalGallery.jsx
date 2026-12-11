@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Compass } from 'lucide-react';
 import EditorialArtwork from './EditorialArtwork';
+import { useClothLightbox } from './ClothLightbox';
 import { GALLERY_MEMORIES } from '../data/celebrationData';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -13,6 +14,7 @@ export default function HorizontalGallery() {
   const cardRefs = useRef([]);
   const artworkRefs = useRef([]);
   const progressRef = useRef(null);
+  const { activeId, openCloth } = useClothLightbox();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isReducedMotion, setIsReducedMotion] = useState(() =>
     typeof window !== 'undefined'
@@ -187,7 +189,23 @@ export default function HorizontalGallery() {
                   </span>
                 </div>
 
-                <div className="overflow-hidden rounded-[2px] border border-[#231B15]/10 bg-[#FAF5EC] p-2">
+                <button
+                  type="button"
+                  onClick={(e) =>
+                    openCloth({
+                      id: `gallery-${memory.id}`,
+                      imagePath: memory.image,
+                      label: memory.index,
+                      title: memory.title,
+                      originEl: e.currentTarget,
+                    })
+                  }
+                  aria-label={`Expand ${memory.title}`}
+                  data-cursor="UNFURL"
+                  className={`block w-full cursor-pointer overflow-hidden rounded-[2px] border border-[#231B15]/10 bg-[#FAF5EC] p-2 text-left transition-opacity duration-200 ${
+                    activeId === `gallery-${memory.id}` ? 'opacity-0' : 'opacity-100'
+                  }`}
+                >
                   <div
                     ref={(el) => {
                       artworkRefs.current[idx] = el;
@@ -198,10 +216,10 @@ export default function HorizontalGallery() {
                       image={memory.image}
                       alt={memory.title}
                       palette={memory.palette}
-                      className="aspect-[4/5] w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                      className="pointer-events-none aspect-[4/5] w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                     />
                   </div>
-                </div>
+                </button>
               </div>
 
               {/* Editorial Caption */}

@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Flip } from 'gsap/Flip';
 import { ArrowUpRight } from 'lucide-react';
 import AudioController, { AudioProvider } from './components/AudioController';
+import { ClothLightboxProvider } from './components/ClothLightbox';
 import CustomCursor from './components/CustomCursor';
 import DoorGate from './components/DoorGate';
 import HeroSection from './components/HeroSection';
@@ -132,7 +133,8 @@ function CelebrationExperience() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#FAF5EC] text-[#231B15]">
+    <ClothLightboxProvider onLockScroll={handleLockScroll}>
+      <div className="relative min-h-screen bg-[#FAF5EC] text-[#231B15]">
       <a
         href="#hero-heading"
         className="visually-hidden fixed top-4 left-4 z-[70] rounded-full bg-[#231B15] px-4 py-2 font-sans text-xs font-medium tracking-widest text-[#FAF5EC] uppercase"
@@ -197,7 +199,7 @@ function CelebrationExperience() {
         <WishesBento />
 
         {/* Codrops ScrollAnimationsGrid Demo 11: 3D Floor-to-Wall Constellation */}
-        <FloorGridSection celebrantName={celebrantName} onLockScroll={handleLockScroll} />
+        <FloorGridSection celebrantName={celebrantName} />
 
         <InteractiveCake celebrantName={celebrantName} />
       </main>
@@ -219,7 +221,8 @@ function CelebrationExperience() {
           Crafted with devotion for {celebrantName} · {CELEBRATION_META.dateLabel}
         </p>
       </footer>
-    </div>
+      </div>
+    </ClothLightboxProvider>
   );
 }
 
