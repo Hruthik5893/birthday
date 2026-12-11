@@ -114,6 +114,15 @@ function CelebrationExperience() {
     }
   }, []);
 
+  const handleLockScroll = useCallback((locked) => {
+    if (!lenisRef.current) return;
+    if (locked) {
+      lenisRef.current.stop();
+    } else {
+      lenisRef.current.start();
+    }
+  }, []);
+
   const handleBackToTop = useCallback(() => {
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { duration: 1.6 });
@@ -188,7 +197,7 @@ function CelebrationExperience() {
         <WishesBento />
 
         {/* Codrops ScrollAnimationsGrid Demo 11: 3D Floor-to-Wall Constellation */}
-        <FloorGridSection celebrantName={celebrantName} />
+        <FloorGridSection celebrantName={celebrantName} onLockScroll={handleLockScroll} />
 
         <InteractiveCake celebrantName={celebrantName} />
       </main>

@@ -1,7 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import EditorialArtwork from './EditorialArtwork';
+import ClothLightbox from './ClothLightbox';
+import { useAudioEngine } from './AudioController';
 import { GALLERY_MEDIA_IMAGES } from '../data/celebrationData';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -49,10 +51,28 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-export default function FloorGridSection({ celebrantName }) {
+export default function FloorGridSection({ celebrantName, onLockScroll }) {
   const sectionRef = useRef(null);
   const slotRefs = useRef([]);
   const cardRefs = useRef([]);
+  const activeIdxRef = useRef(null);
+  const forceUpdateRef = useRef(null);
+
+  const [activeIdx, setActiveIdx] = useState(null);
+  const { playTickSound } = useAudioEngine();
+
+  useEffect(() => {
+    activeIdxRef.current = activeIdx;
+    if (forceUpdateRef.current) {
+      forceUpdateRef.current();
+    }
+  }, [activeIdx]);
+
+  useEffect(() => {
+    return () => {
+      onLockScroll?.(false);
+    };
+  }, [onLockScroll]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -83,9 +103,6 @@ export default function FloorGridSection({ celebrantName }) {
       return () => ctx.revert();
     }
 
-    // Demo 11 Floor Grid math:
-    // Below the middle of the screen, tiles lie along a curved floor coming toward the viewer,
-    // glide along it as you scroll, and curve upward to stand upright in the 8-column grid.
     const BEND = 0.25;
     let lastScroll = -1;
     let needsUpdate = true;
@@ -106,14 +123,17 @@ export default function FloorGridSection({ celebrantName }) {
         const card = cards[i];
         if (!slot || !card) continue;
 
+        if (activeIdxRef.current === i) {
+          card.style.opacity = '0';
+          continue;
+        }
+
         const rect = slot.getBoundingClientRect();
-        // Skip expensive style writes when far off-screen above or below
         if (rect.bottom < -vh * 0.6 || rect.top > vh * 1.8) {
           continue;
         }
 
         const itemCenterY = rect.top + rect.height * 0.5;
-        // flatY > 0 above middle of screen, flatY < 0 below middle of screen
         const flatY = midY - itemCenterY;
 
         if (flatY >= 0) {
@@ -125,14 +145,10 @@ export default function FloorGridSection({ celebrantName }) {
           const turn = Math.min(below / radius, Math.PI / 2);
           const along = Math.max(0, below - quarterArc);
 
-          // Rotate backward onto the floor plane coming toward the viewer
-          const rotateXDeg = (turn * 180) / Math.PI * 0.86;
-          // Curve along Z toward the camera as it lies down
+          const rotateXDeg = ((turn * 180) / Math.PI) * 0.86;
           const zShift = (1 - Math.cos(turn)) * radius * 0.65 + along * 0.45;
-          // Soft vertical adjustment so the floor sheet stays grounded below eye level
           const yShift = -(below - Math.sin(turn) * radius) * 0.42;
 
-          // Warm cream shading & smooth fade near the bottom edge
           const shade = 0.82 + 0.18 * Math.cos(turn);
           const fadeOut = 1 - smoothstep(vh * 0.42, vh * 0.72, below);
 
@@ -145,6 +161,11 @@ export default function FloorGridSection({ celebrantName }) {
       }
     };
 
+    forceUpdateRef.current = () => {
+      needsUpdate = true;
+      updateFloorGrid();
+    };
+
     const onResize = () => {
       needsUpdate = true;
     };
@@ -154,10 +175,45 @@ export default function FloorGridSection({ celebrantName }) {
     updateFloorGrid();
 
     return () => {
+      forceUpdateRef.current = null;
       gsap.ticker.remove(updateFloorGrid);
       window.removeEventListener('resize', onResize);
     };
   }, []);
+
+  const handleOpenItem = (idx) => {
+    playTickSound();
+    onLockScroll?.(true);
+    setActiveIdx(idx);
+  };
+
+  const getOriginRect = useCallback(() => {
+    if (activeIdxRef.current === null) return null;
+    const card = cardRefs.current[activeIdxRef.current];
+    if (!card) return null;
+    const imgEl = card.querySelector('img');
+    return (imgEl || card).getBoundingClientRect();
+  }, []);
+
+  const handleCloseComplete = useCallback(() => {
+    const closingIdx = activeIdxRef.current;
+    activeIdxRef.current = null;
+    setActiveIdx(null);
+    onLockScroll?.(false);
+    if (forceUpdateRef.current) {
+      forceUpdateRef.current();
+    }
+    if (closingIdx !== null) {
+      window.requestAnimationFrame(() => {
+        cardRefs.current[closingIdx]?.focus({ preventScroll: true });
+      });
+    }
+  }, [onLockScroll]);
+
+  const activeItem = activeIdx !== null ? FLOOR_GRID_ITEMS[activeIdx] : null;
+  const activeImage = activeItem
+    ? GALLERY_MEDIA_IMAGES[activeItem.imgIdx % GALLERY_MEDIA_IMAGES.length]
+    : '';
 
   return (
     <section
@@ -189,8 +245,8 @@ export default function FloorGridSection({ celebrantName }) {
             Rising Through <span className="text-[#A96E24]">Every Season</span>
           </h2>
           <p className="max-w-md font-sans text-xs leading-relaxed text-[#5C4E42] sm:text-sm">
-            Every small memory unfolds from beneath your feet and stands luminous in place—an
-            ever-growing constellation of {celebrantName}’s brightest days.
+            Every small memory unfolds from beneath your feet and stands luminous in place—tap any
+            frame to unfurl {celebrantName}’s brightest days.
           </p>
         </div>
       </div>
@@ -210,12 +266,15 @@ export default function FloorGridSection({ celebrantName }) {
               style={{ '--r': item.r, '--c': item.c }}
               className="floor-grid__item"
             >
-              <div
+              <button
+                type="button"
                 ref={(el) => {
                   cardRefs.current[idx] = el;
                 }}
-                data-cursor="PLATE"
-                className="floor-grid__card rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-1 shadow-[0_18px_40px_rgba(74,52,28,0.12)] sm:p-1.5"
+                onClick={() => handleOpenItem(idx)}
+                aria-label={`Expand memory plate ${item.label}`}
+                data-cursor="UNFURL"
+                className="floor-grid__card block cursor-pointer rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-1 text-left shadow-[0_18px_40px_rgba(74,52,28,0.12)] transition-[border-color,box-shadow] duration-300 hover:border-[#9E6E2D] hover:shadow-[0_24px_55px_rgba(140,95,40,0.24)] sm:p-1.5"
               >
                 <EditorialArtwork
                   image={image}
@@ -228,7 +287,7 @@ export default function FloorGridSection({ celebrantName }) {
                 >
                   {item.label}
                 </span>
-              </div>
+              </button>
             </div>
           );
         })}
@@ -241,6 +300,16 @@ export default function FloorGridSection({ celebrantName }) {
           timeless.
         </p>
       </div>
+
+      {/* 3D Cloth Expansion & Fold-Back Lightbox */}
+      {activeItem && (
+        <ClothLightbox
+          item={activeItem}
+          imagePath={activeImage}
+          getOriginRect={getOriginRect}
+          onCloseComplete={handleCloseComplete}
+        />
+      )}
     </section>
   );
 }
