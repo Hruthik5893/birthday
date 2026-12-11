@@ -360,16 +360,34 @@
   position: relative;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: clamp(8px, 1.4vw, 20px);
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(12px, 2vw, 28px);
   transform-style: preserve-3d;
 }
 
 .floor-grid__item {
   position: relative;
-  grid-column: var(--c);
-  grid-row: var(--r);
+  grid-column: span 2;
   transform-style: preserve-3d;
+}
+
+.floor-grid__item:nth-child(even) {
+  margin-top: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .floor-grid {
+    grid-template-columns: repeat(8, 1fr);
+  }
+
+  .floor-grid__item {
+    grid-column: var(--c) / span 2;
+    grid-row: var(--r);
+  }
+
+  .floor-grid__item:nth-child(even) {
+    margin-top: 0;
+  }
 }
 
 .floor-grid__card {
