@@ -45,7 +45,7 @@ export function AudioProvider({ children }) {
       const ctx = new AudioCtx();
 
       const masterGain = ctx.createGain();
-      masterGain.gain.value = isMutedRef.current ? 0 : 0.5;
+      masterGain.gain.value = isMutedRef.current ? 0 : 0.1;
       masterGain.connect(ctx.destination);
 
       const reverb = ctx.createConvolver();
@@ -72,7 +72,7 @@ export function AudioProvider({ children }) {
       const audio = new Audio(getAmbientTrackUrl());
       audio.loop = true;
       audio.preload = 'auto';
-      audio.volume = 0.5;
+      audio.volume = 0.1;
       audio.muted = isMutedRef.current;
       audioElRef.current = audio;
     }
@@ -107,19 +107,19 @@ export function AudioProvider({ children }) {
     audio.muted = isMutedRef.current;
 
     if (audio.paused) {
-      audio.volume = 0.2;
+      audio.volume = 0.04;
       const playPromise = audio.play();
       if (playPromise && typeof playPromise.then === 'function') {
         playPromise
           .then(() => {
-            rampTrackVolume(0.5, 1100);
+            rampTrackVolume(0.1, 1100);
             setIsPlaying(true);
           })
           .catch(() => {
             setIsPlaying(false);
           });
       } else {
-        rampTrackVolume(0.5, 1100);
+        rampTrackVolume(0.1, 1100);
         setIsPlaying(true);
       }
     } else {
@@ -153,7 +153,7 @@ export function AudioProvider({ children }) {
       const now = ctx.currentTime;
       masterGainRef.current.gain.cancelScheduledValues(now);
       masterGainRef.current.gain.setValueAtTime(masterGainRef.current.gain.value, now);
-      masterGainRef.current.gain.linearRampToValueAtTime(nextMuted ? 0 : 0.5, now + 0.25);
+      masterGainRef.current.gain.linearRampToValueAtTime(nextMuted ? 0 : 0.1, now + 0.25);
     }
   }, [ensureAudioElement, ensureContext, startAmbient]);
 
@@ -273,7 +273,7 @@ export function AudioProvider({ children }) {
     if (!ambientStartedRef.current) {
       startAmbient();
     } else {
-      rampTrackVolume(0.5, 1200);
+      rampTrackVolume(0.1, 1200);
     }
 
     if (!ctx || isMutedRef.current) return;
