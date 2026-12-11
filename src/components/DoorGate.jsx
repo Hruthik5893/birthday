@@ -179,81 +179,38 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
           },
           '<'
         )
-        // Step 3: Reveal Hero scene & celebrate as 3D cloth curtains part
+        // Step 3: Reveal Hero scene & celebrate as cloth detaches and falls down
         .add(() => {
           onUnwrapStart?.();
           fireCelebrationConfetti();
-        }, '-=0.18');
+        }, '-=0.22');
 
-      // Fallback CSS curtain parting when WebGL isn't active
+      // Fallback CSS curtain drop-down animation when WebGL isn't active
       if (!webglReady) {
-        tl.set([leftCurtainRef.current, rightCurtainRef.current], {
-          transformPerspective: 1200,
-          transformStyle: 'preserve-3d',
-        })
-          .to(
-            leftFoldRefs.current.filter(Boolean),
-            {
-              scaleX: 0.68,
-              skewY: -2.2,
-              stagger: { each: 0.035, from: 'end' },
-              duration: 0.9,
-              ease: 'power2.inOut',
-            },
-            '-=0.15'
-          )
-          .to(
-            rightFoldRefs.current.filter(Boolean),
-            {
-              scaleX: 0.68,
-              skewY: 2.2,
-              stagger: { each: 0.035, from: 'start' },
-              duration: 0.9,
-              ease: 'power2.inOut',
-            },
-            '<'
-          )
-          .to(
-            leftCurtainRef.current,
-            {
-              xPercent: -104,
-              scaleX: 0.72,
-              skewX: 5,
-              rotateY: -18,
-              opacity: 0,
-              transformOrigin: 'left center',
-              duration: 1.45,
-              ease: 'power3.inOut',
-            },
-            '<'
-          )
-          .to(
-            rightCurtainRef.current,
-            {
-              xPercent: 104,
-              scaleX: 0.72,
-              skewX: -5,
-              rotateY: 18,
-              opacity: 0,
-              transformOrigin: 'right center',
-              duration: 1.45,
-              ease: 'power3.inOut',
-            },
-            '<'
-          );
+        tl.to(
+          [leftCurtainRef.current, rightCurtainRef.current],
+          {
+            yPercent: 112,
+            skewX: (i) => (i === 0 ? 4 : -4),
+            opacity: 0,
+            duration: 2.6,
+            ease: 'power2.in',
+          },
+          '-=0.1'
+        );
       } else {
-        // Let the Three.js + cannon-es 3D cloth curtains gust and sweep open
-        tl.to({}, { duration: 1.55 });
+        // Synced so total unwrap + 3D cloth drop completes cleanly at 3.0s
+        tl.to({}, { duration: 2.45 });
       }
 
       tl.to(
         containerRef.current,
         {
           opacity: 0,
-          duration: 0.35,
+          duration: 0.25,
           ease: 'power2.out',
         },
-        '-=0.3'
+        '-=0.25'
       );
     });
   };
