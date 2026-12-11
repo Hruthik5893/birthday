@@ -3,12 +3,12 @@ import { Volume2, VolumeX } from 'lucide-react';
 
 const AudioEngineContext = createContext(null);
 
-const CHORD_PROGRESSION = [
-  [261.63, 329.63, 392.0, 493.88, 587.33], // Cmaj9
-  [220.0, 261.63, 329.63, 392.0, 493.88],  // Am9
-  [174.61, 220.0, 261.63, 329.63, 392.0],  // Fmaj9
-  [196.0, 246.94, 293.66, 329.63, 440.0],  // G6add9
-];
+const AMBIENT_TRACK_FILE = 'WhatsApp Audio 2026-12-11 at 2.30.42 PM.mp4';
+
+function getAmbientTrackUrl() {
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base}${encodeURI(AMBIENT_TRACK_FILE)}`;
+}
 
 function createImpulseResponse(ctx, duration = 2.6, decay = 2.8) {
   const sampleRate = ctx.sampleRate;
@@ -27,11 +27,9 @@ function createImpulseResponse(ctx, duration = 2.6, decay = 2.8) {
 export function AudioProvider({ children }) {
   const ctxRef = useRef(null);
   const masterGainRef = useRef(null);
-  const padGainRef = useRef(null);
-  const padFilterRef = useRef(null);
   const reverbNodeRef = useRef(null);
-  const chordIntervalRef = useRef(null);
-  const chordIndexRef = useRef(0);
+  const audioElRef = useRef(null);
+  const volumeFadeRef = useRef(null);
   const lastTickTimeRef = useRef(0);
   const ambientStartedRef = useRef(false);
 
@@ -51,28 +49,14 @@ export function AudioProvider({ children }) {
       masterGain.connect(ctx.destination);
 
       const reverb = ctx.createConvolver();
-      reverb.buffer = createImpulseResponse(ctx, 2.8, 3.0);
+      reverb.buffer = createImpulseResponse(ctx, 2.4, 2.8);
       const reverbGain = ctx.createGain();
-      reverbGain.gain.value = 0.34;
+      reverbGain.gain.value = 0.28;
       reverb.connect(reverbGain);
       reverbGain.connect(masterGain);
 
-      const padFilter = ctx.createBiquadFilter();
-      padFilter.type = 'lowpass';
-      padFilter.frequency.value = 820;
-      padFilter.Q.value = 0.7;
-
-      const padGain = ctx.createGain();
-      padGain.gain.value = 0.22;
-
-      padFilter.connect(padGain);
-      padGain.connect(masterGain);
-      padGain.connect(reverb);
-
       ctxRef.current = ctx;
       masterGainRef.current = masterGain;
-      padGainRef.current = padGain;
-      padFilterRef.current = padFilter;
       reverbNodeRef.current = reverb;
     }
 
@@ -82,55 +66,70 @@ export function AudioProvider({ children }) {
     return ctxRef.current;
   }, []);
 
-  const triggerPadChord = useCallback((freqs, duration = 5.4) => {
-    const ctx = ctxRef.current;
-    const padFilter = padFilterRef.current;
-    if (!ctx || !padFilter) return;
+  const ensureAudioElement = useCallback(() => {
+    if (typeof window === 'undefined') return null;
+    if (!audioElRef.current) {
+      const audio = new Audio(getAmbientTrackUrl());
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = 0.78;
+      audio.muted = isMutedRef.current;
+      audioElRef.current = audio;
+    }
+    return audioElRef.current;
+  }, []);
 
-    const now = ctx.currentTime;
-    freqs.forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const voiceGain = ctx.createGain();
+  const rampTrackVolume = useCallback((targetVolume, durationMs = 1200) => {
+    const audio = audioElRef.current;
+    if (!audio) return;
+    if (volumeFadeRef.current) {
+      cancelAnimationFrame(volumeFadeRef.current);
+    }
+    const startVol = audio.volume;
+    const startTime = performance.now();
 
-      osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.detune.setValueAtTime((idx - 2) * 4.5, now);
-
-      voiceGain.gain.setValueAtTime(0.0001, now);
-      voiceGain.gain.linearRampToValueAtTime(0.065 / Math.sqrt(freqs.length), now + 1.4);
-      voiceGain.gain.setValueAtTime(0.06 / Math.sqrt(freqs.length), now + duration - 1.8);
-      voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-      osc.connect(voiceGain);
-      voiceGain.connect(padFilter);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.05);
-    });
+    const step = (now) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      audio.volume = Math.max(0, Math.min(1, startVol + (targetVolume - startVol) * t));
+      if (t < 1) {
+        volumeFadeRef.current = requestAnimationFrame(step);
+      }
+    };
+    volumeFadeRef.current = requestAnimationFrame(step);
   }, []);
 
   const startAmbient = useCallback(() => {
-    const ctx = ensureContext();
-    if (!ctx) return;
+    ensureContext();
+    const audio = ensureAudioElement();
+    if (!audio) return;
 
-    if (!ambientStartedRef.current) {
-      ambientStartedRef.current = true;
-      chordIndexRef.current = 0;
-      triggerPadChord(CHORD_PROGRESSION[0], 5.6);
+    ambientStartedRef.current = true;
+    audio.muted = isMutedRef.current;
 
-      chordIntervalRef.current = window.setInterval(() => {
-        if (!ctxRef.current || ctxRef.current.state !== 'running') return;
-        chordIndexRef.current = (chordIndexRef.current + 1) % CHORD_PROGRESSION.length;
-        triggerPadChord(CHORD_PROGRESSION[chordIndexRef.current], 5.6);
-      }, 4800);
+    if (audio.paused) {
+      audio.volume = 0.25;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        playPromise
+          .then(() => {
+            rampTrackVolume(0.82, 1100);
+            setIsPlaying(true);
+          })
+          .catch(() => {
+            setIsPlaying(false);
+          });
+      } else {
+        rampTrackVolume(0.82, 1100);
+        setIsPlaying(true);
+      }
+    } else {
+      setIsPlaying(true);
     }
-
-    setIsPlaying(true);
-  }, [ensureContext, triggerPadChord]);
+  }, [ensureAudioElement, ensureContext, rampTrackVolume]);
 
   const toggleMute = useCallback(() => {
     const ctx = ensureContext();
-    if (!ctx) return;
+    const audio = ensureAudioElement();
 
     if (!ambientStartedRef.current) {
       isMutedRef.current = false;
@@ -143,13 +142,20 @@ export function AudioProvider({ children }) {
     isMutedRef.current = nextMuted;
     setIsMuted(nextMuted);
 
-    if (masterGainRef.current) {
+    if (audio) {
+      audio.muted = nextMuted;
+      if (!nextMuted && audio.paused) {
+        audio.play().catch(() => {});
+      }
+    }
+
+    if (ctx && masterGainRef.current) {
       const now = ctx.currentTime;
       masterGainRef.current.gain.cancelScheduledValues(now);
       masterGainRef.current.gain.setValueAtTime(masterGainRef.current.gain.value, now);
       masterGainRef.current.gain.linearRampToValueAtTime(nextMuted ? 0 : 0.85, now + 0.25);
     }
-  }, [ensureContext, startAmbient]);
+  }, [ensureAudioElement, ensureContext, startAmbient]);
 
   const playUnwrapSound = useCallback(() => {
     const ctx = ensureContext();
@@ -159,8 +165,7 @@ export function AudioProvider({ children }) {
     const masterGain = masterGainRef.current;
     const reverb = reverbNodeRef.current;
 
-    // Satin ribbon whoosh using bandpass-filtered white noise
-    const bufferSize = Math.floor(ctx.sampleRate * 0.9);
+    const bufferSize = Math.floor(ctx.sampleRate * 0.8);
     const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i += 1) {
@@ -173,14 +178,14 @@ export function AudioProvider({ children }) {
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.frequency.setValueAtTime(360, now);
-    filter.frequency.exponentialRampToValueAtTime(2200, now + 0.42);
-    filter.frequency.exponentialRampToValueAtTime(520, now + 0.88);
+    filter.frequency.exponentialRampToValueAtTime(2200, now + 0.4);
+    filter.frequency.exponentialRampToValueAtTime(520, now + 0.8);
     filter.Q.value = 1.6;
 
     const noiseGain = ctx.createGain();
     noiseGain.gain.setValueAtTime(0.001, now);
-    noiseGain.gain.linearRampToValueAtTime(0.14, now + 0.18);
-    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+    noiseGain.gain.linearRampToValueAtTime(0.11, now + 0.16);
+    noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
 
     noise.connect(filter);
     filter.connect(noiseGain);
@@ -188,7 +193,6 @@ export function AudioProvider({ children }) {
     if (reverb) noiseGain.connect(reverb);
     noise.start(now);
 
-    // Warm harp glissando
     const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
     notes.forEach((freq, idx) => {
       const start = now + 0.08 + idx * 0.065;
@@ -198,14 +202,14 @@ export function AudioProvider({ children }) {
       osc.frequency.setValueAtTime(freq, start);
 
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.07, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
+      gain.gain.linearRampToValueAtTime(0.055, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
 
       osc.connect(gain);
       gain.connect(masterGain);
       if (reverb) gain.connect(reverb);
       osc.start(start);
-      osc.stop(start + 1.45);
+      osc.stop(start + 1.25);
     });
   }, [ensureContext]);
 
@@ -224,7 +228,7 @@ export function AudioProvider({ children }) {
     osc.frequency.setValueAtTime(1320, now);
     osc.frequency.exponentialRampToValueAtTime(640, now + 0.032);
 
-    gain.gain.setValueAtTime(0.045, now);
+    gain.gain.setValueAtTime(0.04, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
 
     osc.connect(gain);
@@ -255,7 +259,7 @@ export function AudioProvider({ children }) {
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.1);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.1);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.74);
 
     noise.connect(filter);
@@ -266,28 +270,15 @@ export function AudioProvider({ children }) {
 
   const swellCelebrationMusic = useCallback(() => {
     const ctx = ensureContext();
-    if (!ctx) return;
-
     if (!ambientStartedRef.current) {
       startAmbient();
+    } else {
+      rampTrackVolume(1.0, 1200);
     }
+
+    if (!ctx || isMutedRef.current) return;
 
     const now = ctx.currentTime;
-    if (padGainRef.current && padFilterRef.current) {
-      padGainRef.current.gain.cancelScheduledValues(now);
-      padGainRef.current.gain.setValueAtTime(padGainRef.current.gain.value, now);
-      padGainRef.current.gain.linearRampToValueAtTime(0.42, now + 1.2);
-      padGainRef.current.gain.linearRampToValueAtTime(0.24, now + 5.5);
-
-      padFilterRef.current.frequency.cancelScheduledValues(now);
-      padFilterRef.current.frequency.setValueAtTime(padFilterRef.current.frequency.value, now);
-      padFilterRef.current.frequency.linearRampToValueAtTime(2100, now + 1.4);
-      padFilterRef.current.frequency.linearRampToValueAtTime(920, now + 5.5);
-    }
-
-    if (isMutedRef.current) return;
-
-    // Luminous celebratory celesta chime cascade
     const finaleNotes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1174.66, 1567.98, 2093.0];
     finaleNotes.forEach((freq, idx) => {
       const start = now + 0.15 + idx * 0.11;
@@ -297,7 +288,7 @@ export function AudioProvider({ children }) {
       osc.frequency.setValueAtTime(freq, start);
 
       gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.linearRampToValueAtTime(0.085, start + 0.025);
+      gain.gain.linearRampToValueAtTime(0.075, start + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0001, start + 2.2);
 
       osc.connect(gain);
@@ -306,18 +297,26 @@ export function AudioProvider({ children }) {
       osc.start(start);
       osc.stop(start + 2.25);
     });
-  }, [ensureContext, startAmbient]);
+  }, [ensureContext, rampTrackVolume, startAmbient]);
 
   useEffect(() => {
+    // Preload the audio file smoothly on mount
+    ensureAudioElement();
+
     return () => {
-      if (chordIntervalRef.current) {
-        window.clearInterval(chordIntervalRef.current);
+      if (volumeFadeRef.current) {
+        cancelAnimationFrame(volumeFadeRef.current);
+      }
+      if (audioElRef.current) {
+        audioElRef.current.pause();
+        audioElRef.current.src = '';
+        audioElRef.current = null;
       }
       if (ctxRef.current && ctxRef.current.state !== 'closed') {
         ctxRef.current.close().catch(() => {});
       }
     };
-  }, []);
+  }, [ensureAudioElement]);
 
   const value = {
     isPlaying,
@@ -355,7 +354,6 @@ export default function AudioController() {
         data-cursor="AUDIO"
         className="group flex cursor-pointer items-center gap-3 rounded-full border border-[#231B15]/15 bg-[#FFFDF8]/85 px-3.5 py-2 text-xs tracking-[0.18em] text-[#231B15] uppercase shadow-[0_10px_30px_rgba(35,27,21,0.08)] backdrop-blur-md transition-[border-color,background-color,transform] duration-200 hover:border-[#C89B54] hover:bg-[#FFFDF8] active:scale-95"
       >
-        {/* Minimalist spinning vinyl disc */}
         <span
           aria-hidden="true"
           className={`relative flex h-7 w-7 items-center justify-center rounded-full border border-[#C89B54]/70 bg-[#231B15] ${
@@ -366,7 +364,6 @@ export default function AudioController() {
           <span className="absolute h-2 w-2 rounded-full bg-[#DFBE84]" />
         </span>
 
-        {/* Equalizer bars */}
         <span aria-hidden="true" className="flex h-4 items-end gap-[3px]">
           {[0, 0.18, 0.34, 0.12].map((delay, idx) => (
             <span
