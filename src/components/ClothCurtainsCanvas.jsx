@@ -54,6 +54,7 @@ function buildClothCurtain({
   width,
   height,
   offsetX,
+  offsetY,
   anchorSide,
 }) {
   const geo = new THREE.PlaneGeometry(width, height, cols, rows);
@@ -70,12 +71,12 @@ function buildClothCurtain({
 
   for (let i = 0; i < totalParticles; i += 1) {
     const x = posAttr.getX(i) + offsetX;
-    const y = posAttr.getY(i);
+    const y = posAttr.getY(i) + offsetY;
     const z = Math.sin((i % (cols + 1)) * 0.7) * 6;
 
     const body = new CANNON.Body({
       mass,
-      linearDamping: 0.72,
+      linearDamping: 0.76,
       position: new CANNON.Vec3(x, y, z),
       shape: particleShape,
     });
@@ -98,7 +99,6 @@ function buildClothCurtain({
 
     if (row === 0) {
       const anchorPos = stitches[i].position.clone();
-      anchorPos.y += 14;
       const anchor = new CANNON.Body({
         mass: 0,
         position: anchorPos,
@@ -146,8 +146,8 @@ export default function ClothCurtainsCanvas({ isUnwrapping, onReady }) {
       .to(
         state,
         {
-          leftPartOffset: -window.innerWidth * 0.78,
-          rightPartOffset: window.innerWidth * 0.78,
+          leftPartOffset: -window.innerWidth * 0.94,
+          rightPartOffset: window.innerWidth * 0.94,
           duration: 1.55,
           ease: 'power3.inOut',
         },
@@ -230,8 +230,10 @@ export default function ClothCurtainsCanvas({ isUnwrapping, onReady }) {
     const isMobile = W < 640;
     const cols = isMobile ? 10 : 14;
     const rows = isMobile ? 12 : 16;
-    const curtainW = W * 0.53;
-    const curtainH = H * 1.12;
+    // Oversized dimensions so the curtains always cover 100% full screen edge-to-edge
+    const curtainW = W * 0.78;
+    const curtainH = H * 1.45;
+    const offsetY = H * 0.14;
 
     const leftCurtain = buildClothCurtain({
       world,
@@ -240,7 +242,8 @@ export default function ClothCurtainsCanvas({ isUnwrapping, onReady }) {
       rows,
       width: curtainW,
       height: curtainH,
-      offsetX: -W * 0.255,
+      offsetX: -W * 0.36,
+      offsetY,
       anchorSide: 'left',
     });
 
@@ -251,14 +254,15 @@ export default function ClothCurtainsCanvas({ isUnwrapping, onReady }) {
       rows,
       width: curtainW,
       height: curtainH,
-      offsetX: W * 0.255,
+      offsetX: W * 0.36,
+      offsetY,
       anchorSide: 'right',
     });
 
     scene.add(leftCurtain.mesh);
     scene.add(rightCurtain.mesh);
 
-    const windDir = { x: 0.35, y: 0.05, z: -0.9 };
+    const windDir = { x: 0.25, y: 0.04, z: -0.38 };
     const handlePointerMove = (e) => {
       const nx = e.clientX / window.innerWidth - 0.5;
       const ny = -(e.clientY / window.innerHeight) + 0.5;
