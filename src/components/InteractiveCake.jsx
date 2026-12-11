@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import confetti from 'canvas-confetti';
-import { Flame, Gift, RotateCcw, Sparkles, Wind } from 'lucide-react';
+import { Flame, RotateCcw, Sparkles, Wind } from 'lucide-react';
 import { useAudioEngine } from './AudioController';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -423,12 +423,12 @@ export default function InteractiveCake({ celebrantName }) {
           )}
         </div>
 
-        {/* Secret Final Cream-Vellum Birthday Letter & Golden Keepsake Voucher */}
+        {/* Secret Final Cream-Vellum Birthday Letter */}
         {letterRevealed && (
           <div
             ref={letterRef}
             role="region"
-            aria-label="Birthday Letter and Gift Voucher"
+            aria-label="Birthday Letter"
             className="mt-14 w-full max-w-2xl rounded-sm border border-[#C89B54]/50 bg-gradient-to-br from-[#FFFDF9] via-[#FAF3E6] to-[#F3E6D1] p-8 text-left shadow-[0_32px_85px_rgba(74,52,28,0.16)] sm:p-12"
           >
             <div className="flex items-center justify-between border-b border-[#C89B54]/25 pb-5">
@@ -448,36 +448,6 @@ export default function InteractiveCake({ celebrantName }) {
                 ahead bring sunlit mornings, brave creative leaps, long candlelit dinners, and every
                 quiet joy you have wished for tonight.
               </p>
-            </div>
-
-            {/* Golden Keepsake Gift Voucher */}
-            <div className="mt-8 rounded-sm border border-dashed border-[#B47A30]/55 bg-[#FFFDF8]/90 p-5 shadow-inner sm:p-6">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#C89B54]/60 bg-[#FAF3E6]">
-                    <Gift className="h-4 w-4 text-[#9E6E2D]" aria-hidden="true" />
-                  </div>
-                  <div>
-                    <p className="font-sans text-[10px] font-medium tracking-[0.24em] text-[#9E6E2D] uppercase">
-                      Private Birthday Voucher
-                    </p>
-                    <h3 className="mt-1 font-serif text-3xl text-[#231B15]">
-                      A Weekend Tasting Menu &amp; Spa Escape
-                    </h3>
-                    <p className="mt-1 font-sans text-xs text-[#66574A]">
-                      Redeemable on any weekend of your choosing — curated entirely around you.
-                    </p>
-                  </div>
-                </div>
-                <div className="shrink-0 rounded border border-[#C89B54]/50 bg-[#FAF5EC] px-3.5 py-2 text-center">
-                  <span className="block font-sans text-[9px] tracking-[0.22em] text-[#66574A] uppercase">
-                    Code
-                  </span>
-                  <span className="font-sans text-xs font-semibold tracking-[0.16em] text-[#8A5A1E]">
-                    BDAY-XXVIII
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
         )}
