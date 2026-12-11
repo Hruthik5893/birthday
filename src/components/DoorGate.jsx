@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import confetti from 'canvas-confetti';
 import { Sparkles } from 'lucide-react';
 import { useAudioEngine } from './AudioController';
+import ClothCurtainsCanvas from './ClothCurtainsCanvas';
 
 const SILK_FOLDS = [0, 1, 2, 3, 4, 5];
 
@@ -19,7 +20,12 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
   const ctxRef = useRef(null);
 
   const [isUnwrapping, setIsUnwrapping] = useState(false);
+  const [webglReady, setWebglReady] = useState(false);
   const { startAmbient, playUnwrapSound } = useAudioEngine();
+
+  const handleWebglReady = useCallback(() => {
+    setWebglReady(true);
+  }, []);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -44,7 +50,6 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
     const xTo = gsap.quickTo(btn, 'x', { duration: 0.45, ease: 'power3.out' });
     const yTo = gsap.quickTo(btn, 'y', { duration: 0.45, ease: 'power3.out' });
 
-    // Subtle silk sheen follows pointer across both cloth panels
     const handleSilkSheen = (e) => {
       const rect = container.getBoundingClientRect();
       const px = ((e.clientX - rect.left) / rect.width) * 100;
@@ -157,8 +162,8 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
           {
             xPercent: -115,
             skewX: -8,
-            opacity: 0.25,
-            duration: 0.7,
+            opacity: 0.2,
+            duration: 0.65,
             ease: 'power3.in',
           },
           '-=0.28'
@@ -168,81 +173,88 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
           {
             xPercent: 115,
             skewX: 8,
-            opacity: 0.25,
-            duration: 0.7,
+            opacity: 0.2,
+            duration: 0.65,
             ease: 'power3.in',
           },
           '<'
         )
-        // Step 3: Reveal Hero scene & celebrate
+        // Step 3: Reveal Hero scene & celebrate as 3D cloth curtains part
         .add(() => {
           onUnwrapStart?.();
           fireCelebrationConfetti();
-        }, '-=0.18')
-        // Step 4: Silk cloth curtains gather, ripple, and sweep outward smoothly
-        .set([leftCurtainRef.current, rightCurtainRef.current], {
+        }, '-=0.18');
+
+      // Fallback CSS curtain parting when WebGL isn't active
+      if (!webglReady) {
+        tl.set([leftCurtainRef.current, rightCurtainRef.current], {
           transformPerspective: 1200,
           transformStyle: 'preserve-3d',
         })
-        .to(
-          leftFoldRefs.current.filter(Boolean),
-          {
-            scaleX: 0.68,
-            skewY: -2.2,
-            stagger: { each: 0.035, from: 'end' },
-            duration: 0.9,
-            ease: 'power2.inOut',
-          },
-          '-=0.15'
-        )
-        .to(
-          rightFoldRefs.current.filter(Boolean),
-          {
-            scaleX: 0.68,
-            skewY: 2.2,
-            stagger: { each: 0.035, from: 'start' },
-            duration: 0.9,
-            ease: 'power2.inOut',
-          },
-          '<'
-        )
-        .to(
-          leftCurtainRef.current,
-          {
-            xPercent: -104,
-            scaleX: 0.72,
-            skewX: 5,
-            rotateY: -18,
-            opacity: 0,
-            transformOrigin: 'left center',
-            duration: 1.45,
-            ease: 'power3.inOut',
-          },
-          '<'
-        )
-        .to(
-          rightCurtainRef.current,
-          {
-            xPercent: 104,
-            scaleX: 0.72,
-            skewX: -5,
-            rotateY: 18,
-            opacity: 0,
-            transformOrigin: 'right center',
-            duration: 1.45,
-            ease: 'power3.inOut',
-          },
-          '<'
-        )
-        .to(
-          containerRef.current,
-          {
-            opacity: 0,
-            duration: 0.35,
-            ease: 'power2.out',
-          },
-          '-=0.35'
-        );
+          .to(
+            leftFoldRefs.current.filter(Boolean),
+            {
+              scaleX: 0.68,
+              skewY: -2.2,
+              stagger: { each: 0.035, from: 'end' },
+              duration: 0.9,
+              ease: 'power2.inOut',
+            },
+            '-=0.15'
+          )
+          .to(
+            rightFoldRefs.current.filter(Boolean),
+            {
+              scaleX: 0.68,
+              skewY: 2.2,
+              stagger: { each: 0.035, from: 'start' },
+              duration: 0.9,
+              ease: 'power2.inOut',
+            },
+            '<'
+          )
+          .to(
+            leftCurtainRef.current,
+            {
+              xPercent: -104,
+              scaleX: 0.72,
+              skewX: 5,
+              rotateY: -18,
+              opacity: 0,
+              transformOrigin: 'left center',
+              duration: 1.45,
+              ease: 'power3.inOut',
+            },
+            '<'
+          )
+          .to(
+            rightCurtainRef.current,
+            {
+              xPercent: 104,
+              scaleX: 0.72,
+              skewX: -5,
+              rotateY: 18,
+              opacity: 0,
+              transformOrigin: 'right center',
+              duration: 1.45,
+              ease: 'power3.inOut',
+            },
+            '<'
+          );
+      } else {
+        // Let the Three.js + cannon-es 3D cloth curtains gust and sweep open
+        tl.to({}, { duration: 1.55 });
+      }
+
+      tl.to(
+        containerRef.current,
+        {
+          opacity: 0,
+          duration: 0.35,
+          ease: 'power2.out',
+        },
+        '-=0.3'
+      );
     });
   };
 
@@ -252,59 +264,52 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
       role="dialog"
       aria-modal="true"
       aria-labelledby="door-gate-heading"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#EFE2CE]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-transparent"
     >
-      {/* Left Flowing Satin Silk Curtain */}
-      <div
-        ref={leftCurtainRef}
-        className="silk-curtain-panel relative flex h-full w-1/2 overflow-hidden border-r border-[#C89B54]/25 shadow-[inset_-22px_0_48px_rgba(120,86,44,0.16)]"
-      >
-        <div className="editorial-grain absolute inset-0 z-10" />
-        {/* Sculpted flowing silk pleats */}
-        {SILK_FOLDS.map((fold, idx) => (
-          <div
-            key={`left-${fold}`}
-            ref={(el) => {
-              leftFoldRefs.current[idx] = el;
-            }}
-            style={{ animationDelay: `${idx * 0.55}s` }}
-            className="silk-fold-left animate-silk-fold h-full flex-1"
-          />
-        ))}
-        {/* Soft specular top-down drape shadow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FFFDF8]/35 via-transparent to-[#B8976B]/22"
-        />
-      </div>
+      {/* Real-time Three.js + cannon-es 3D Physics Satin Silk Cloth Curtains */}
+      <ClothCurtainsCanvas isUnwrapping={isUnwrapping} onReady={handleWebglReady} />
 
-      {/* Right Flowing Satin Silk Curtain */}
-      <div
-        ref={rightCurtainRef}
-        className="silk-curtain-panel relative flex h-full w-1/2 overflow-hidden border-l border-[#C89B54]/25 shadow-[inset_22px_0_48px_rgba(120,86,44,0.16)]"
-      >
-        <div className="editorial-grain absolute inset-0 z-10" />
-        {SILK_FOLDS.map((fold, idx) => (
-          <div
-            key={`right-${fold}`}
-            ref={(el) => {
-              rightFoldRefs.current[idx] = el;
-            }}
-            style={{ animationDelay: `${idx * 0.55 + 0.3}s` }}
-            className="silk-fold-right animate-silk-fold h-full flex-1"
-          />
-        ))}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#FFFDF8]/35 via-transparent to-[#B8976B]/22"
-        />
-      </div>
-
-      {/* Center Gathered Seam Glow */}
+      {/* CSS Silk Drapery Fallback (hidden smoothly once WebGL 3D cloth is live) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-1/2 z-[8] w-16 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#9A6C2E]/12 to-transparent blur-sm"
-      />
+        className={`pointer-events-none absolute inset-0 flex transition-opacity duration-300 ${
+          webglReady ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        <div
+          ref={leftCurtainRef}
+          className="silk-curtain-panel relative flex h-full w-1/2 overflow-hidden border-r border-[#C89B54]/25 shadow-[inset_-22px_0_48px_rgba(120,86,44,0.16)]"
+        >
+          <div className="editorial-grain absolute inset-0 z-10" />
+          {SILK_FOLDS.map((fold, idx) => (
+            <div
+              key={`left-${fold}`}
+              ref={(el) => {
+                leftFoldRefs.current[idx] = el;
+              }}
+              style={{ animationDelay: `${idx * 0.55}s` }}
+              className="silk-fold-left animate-silk-fold h-full flex-1"
+            />
+          ))}
+        </div>
+
+        <div
+          ref={rightCurtainRef}
+          className="silk-curtain-panel relative flex h-full w-1/2 overflow-hidden border-l border-[#C89B54]/25 shadow-[inset_22px_0_48px_rgba(120,86,44,0.16)]"
+        >
+          <div className="editorial-grain absolute inset-0 z-10" />
+          {SILK_FOLDS.map((fold, idx) => (
+            <div
+              key={`right-${fold}`}
+              ref={(el) => {
+                rightFoldRefs.current[idx] = el;
+              }}
+              style={{ animationDelay: `${idx * 0.55 + 0.3}s` }}
+              className="silk-fold-right animate-silk-fold h-full flex-1"
+            />
+          ))}
+        </div>
+      </div>
 
       {/* Gleaming Champagne Satin Ribbon (Left & Right Halves) */}
       <div
