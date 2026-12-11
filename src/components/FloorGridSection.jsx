@@ -15,33 +15,33 @@ const FLOOR_PALETTES = [
   { bg: '#F8EFE0', accent: '#B48032', secondary: '#C97A63' },
 ];
 
-// Sparse 8-column grid coordinates with span-2 large editorial cards (Codrops Demo 11)
+// Sparse 8-column grid coordinates adapted directly from Codrops ScrollAnimationsGrid Demo 11
 const FLOOR_GRID_ITEMS = [
-  { r: 1, c: 1, imgIdx: 0, label: '01' },
-  { r: 1, c: 5, imgIdx: 1, label: '02' },
-  { r: 2, c: 3, imgIdx: 2, label: '03' },
-  { r: 2, c: 7, imgIdx: 3, label: '04' },
-  { r: 3, c: 1, imgIdx: 4, label: '05' },
-  { r: 3, c: 6, imgIdx: 5, label: '06' },
-  { r: 4, c: 4, imgIdx: 6, label: '07' },
-  { r: 5, c: 2, imgIdx: 7, label: '08' },
-  { r: 5, c: 7, imgIdx: 8, label: '09' },
-  { r: 6, c: 5, imgIdx: 9, label: '10' },
-  { r: 7, c: 1, imgIdx: 0, label: '11' },
-  { r: 7, c: 6, imgIdx: 1, label: '12' },
-  { r: 8, c: 3, imgIdx: 2, label: '13' },
-  { r: 9, c: 1, imgIdx: 3, label: '14' },
-  { r: 9, c: 5, imgIdx: 4, label: '15' },
-  { r: 10, c: 7, imgIdx: 5, label: '16' },
-  { r: 11, c: 2, imgIdx: 6, label: '17' },
-  { r: 11, c: 6, imgIdx: 7, label: '18' },
-  { r: 12, c: 4, imgIdx: 8, label: '19' },
-  { r: 13, c: 1, imgIdx: 9, label: '20' },
-  { r: 13, c: 7, imgIdx: 0, label: '21' },
-  { r: 14, c: 3, imgIdx: 2, label: '22' },
-  { r: 15, c: 5, imgIdx: 4, label: '23' },
+  { r: 1, c: 4, imgIdx: 0, label: '01' },
+  { r: 1, c: 1, imgIdx: 1, label: '02' },
+  { r: 2, c: 8, imgIdx: 2, label: '03' },
+  { r: 2, c: 5, imgIdx: 3, label: '04' },
+  { r: 3, c: 3, imgIdx: 4, label: '05' },
+  { r: 3, c: 1, imgIdx: 5, label: '06' },
+  { r: 4, c: 2, imgIdx: 6, label: '07' },
+  { r: 4, c: 5, imgIdx: 7, label: '08' },
+  { r: 5, c: 6, imgIdx: 8, label: '09' },
+  { r: 5, c: 8, imgIdx: 9, label: '10' },
+  { r: 6, c: 2, imgIdx: 0, label: '11' },
+  { r: 7, c: 3, imgIdx: 1, label: '12' },
+  { r: 8, c: 7, imgIdx: 2, label: '13' },
+  { r: 8, c: 2, imgIdx: 3, label: '14' },
+  { r: 9, c: 1, imgIdx: 4, label: '15' },
+  { r: 9, c: 6, imgIdx: 5, label: '16' },
+  { r: 10, c: 4, imgIdx: 6, label: '17' },
+  { r: 11, c: 2, imgIdx: 7, label: '18' },
+  { r: 11, c: 5, imgIdx: 8, label: '19' },
+  { r: 12, c: 6, imgIdx: 9, label: '20' },
+  { r: 13, c: 3, imgIdx: 0, label: '21' },
+  { r: 14, c: 5, imgIdx: 2, label: '22' },
+  { r: 15, c: 1, imgIdx: 4, label: '23' },
   { r: 16, c: 2, imgIdx: 6, label: '24' },
-  { r: 16, c: 6, imgIdx: 8, label: '25' },
+  { r: 16, c: 7, imgIdx: 8, label: '25' },
 ];
 
 function smoothstep(edge0, edge1, x) {
@@ -196,7 +196,7 @@ export default function FloorGridSection({ celebrantName }) {
       </div>
 
       {/* Codrops Demo 11 8-Column Sparse Floor Grid */}
-      <div className="floor-grid relative z-10 mx-auto max-w-[1600px]">
+      <div className="floor-grid relative z-10 mx-auto w-full">
         {FLOOR_GRID_ITEMS.map((item, idx) => {
           const palette = FLOOR_PALETTES[idx % FLOOR_PALETTES.length];
           const image = GALLERY_MEDIA_IMAGES[item.imgIdx % GALLERY_MEDIA_IMAGES.length];
