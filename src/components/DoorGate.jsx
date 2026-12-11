@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { Sparkles } from 'lucide-react';
 import { useAudioEngine } from './AudioController';
 import ClothCurtainsCanvas from './ClothCurtainsCanvas';
+import { CELEBRATION_META } from '../data/celebrationData';
 
 const SILK_FOLDS = [0, 1, 2, 3, 4, 5];
 
@@ -287,7 +288,7 @@ export default function DoorGate({ celebrantName, onUnwrapStart, onUnwrapComplet
         className="relative z-20 flex flex-col items-center justify-center px-6 text-center"
       >
         <p className="mb-5 rounded-full border border-[#C89B54]/45 bg-[#FFFDF8]/85 px-4 py-1 font-sans text-[10px] font-medium tracking-[0.3em] text-[#66574A] uppercase shadow-sm backdrop-blur-sm">
-          A Private Celebration For {celebrantName}
+          {CELEBRATION_META.dateLabel} · A Private Celebration For {celebrantName}
         </p>
 
         <h1 id="door-gate-heading" className="visually-hidden">

@@ -17,7 +17,7 @@ import {
   TileProseInterlude,
   TileRotatedSection,
 } from './components/TileScrollShowcase';
-import { getCelebrantName } from './data/celebrationData';
+import { CELEBRATION_META, getCelebrantName } from './data/celebrationData';
 
 gsap.registerPlugin(ScrollTrigger, Flip);
 
@@ -207,7 +207,7 @@ function CelebrationExperience() {
           />
         </button>
         <p className="mt-8 font-sans text-[10px] font-medium tracking-[0.28em] text-[#66574A] uppercase">
-          Crafted with devotion for {celebrantName} · Edition MMXXVI
+          Crafted with devotion for {celebrantName} · {CELEBRATION_META.dateLabel}
         </p>
       </footer>
     </div>

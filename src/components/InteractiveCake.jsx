@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import confetti from 'canvas-confetti';
 import { Flame, RotateCcw, Sparkles, Wind } from 'lucide-react';
 import { useAudioEngine } from './AudioController';
+import { CELEBRATION_META } from '../data/celebrationData';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -438,7 +439,9 @@ export default function InteractiveCake({ celebrantName }) {
                   Sealed Keepsake Letter
                 </span>
               </div>
-              <span className="font-serif text-xl text-[#66574A]">For {celebrantName}</span>
+              <span className="font-serif text-xl text-[#66574A]">
+                {CELEBRATION_META.dateLabel} · For {celebrantName}
+              </span>
             </div>
 
             <div className="mt-7 space-y-4 text-[#231B15]">

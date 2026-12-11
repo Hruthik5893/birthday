@@ -8,7 +8,7 @@ export function getCelebrantName() {
 
 export const CELEBRATION_META = {
   edition: 'EDITION NO. XXVIII',
-  dateLabel: '11 · XII · MMXXVI',
+  dateLabel: 'December 14',
   location: 'Paris · Kyoto · Home',
   monogram: 'A',
 };
