@@ -106,12 +106,11 @@ function CelebrationExperience() {
   }, []);
 
   const handleScrollToMemories = useCallback(() => {
-    const target = document.getElementById('memories');
-    if (!target) return;
+    const nextY = window.innerHeight;
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, { duration: 1.35 });
+      lenisRef.current.scrollTo(nextY, { duration: 1.25 });
     } else {
-      target.scrollIntoView({ behavior: 'smooth' });
+      window.scrollTo({ top: nextY, behavior: 'smooth' });
     }
   }, []);
 

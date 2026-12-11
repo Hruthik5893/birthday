@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { ArrowDown } from 'lucide-react';
 import EditorialArtwork from './EditorialArtwork';
 import {
   GALLERY_MEDIA_IMAGES,
@@ -61,7 +62,7 @@ const HERO_CHAPTERS = [
   },
 ];
 
-export default function HeroSection({ celebrantName, isRevealed }) {
+export default function HeroSection({ celebrantName, isRevealed, onScrollToMemories }) {
   const rootRef = useRef(null);
   const heroRef = useRef(null);
   const heroBgRef = useRef(null);
@@ -324,7 +325,7 @@ export default function HeroSection({ celebrantName, isRevealed }) {
         </div>
 
         {/* Happy Birthday & Name Overlay on the Full Image */}
-        <div className="relative z-20 mx-auto w-full max-w-7xl text-left">
+        <div className="relative z-20 mx-auto flex w-full max-w-7xl items-end justify-between gap-6 text-left">
           <h1
             id="hero-heading"
             tabIndex={-1}
@@ -351,6 +352,23 @@ export default function HeroSection({ celebrantName, isRevealed }) {
               </span>
             </span>
           </h1>
+
+          {/* Minimalist Scroll-Down Icon */}
+          <button
+            type="button"
+            onClick={onScrollToMemories}
+            aria-label="Scroll down to explore"
+            data-cursor="SCROLL"
+            className="group mb-3 flex shrink-0 cursor-pointer flex-col items-center gap-2 rounded-full border border-[#C89B54]/60 bg-[#FFFDF8]/85 p-3.5 shadow-[0_12px_32px_rgba(74,52,28,0.14)] backdrop-blur-md transition-all duration-300 hover:scale-105 hover:border-[#9A5E18] hover:bg-[#FFFDF8] active:scale-95"
+          >
+            <span className="relative flex h-6 w-px overflow-hidden bg-[#231B15]/20" aria-hidden="true">
+              <span className="animate-scroll-line h-full w-full bg-[#9A5E18]" />
+            </span>
+            <ArrowDown
+              aria-hidden="true"
+              className="h-4 w-4 text-[#9A5E18] transition-transform duration-300 group-hover:translate-y-0.5"
+            />
+          </button>
         </div>
       </section>
 
