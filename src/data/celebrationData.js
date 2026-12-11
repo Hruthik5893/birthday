@@ -13,129 +13,112 @@ export const CELEBRATION_META = {
   monogram: 'A',
 };
 
-export const HERO_FRAMES = [
-  {
-    id: 'frame-01',
-    label: 'Archive · 01',
-    title: 'Golden Hour in Amalfi',
-    year: '2024',
-    motif: 'sunburst',
-    palette: {
-      bg: '#F4E8D4',
-      accent: '#B87E34',
-      secondary: '#C97A63',
-    },
-    positionClass: 'top-[13%] left-[3%] xl:left-[6%] hidden lg:block',
-    depth: 26,
-    rotation: -4.5,
-  },
-  {
-    id: 'frame-02',
-    label: 'Archive · 02',
-    title: 'Midnight Vinyl & Chamomile',
-    year: '2025',
-    motif: 'crescent',
-    palette: {
-      bg: '#F2E7DC',
-      accent: '#B4793B',
-      secondary: '#7B8B7C',
-    },
-    positionClass: 'bottom-[13%] right-[3%] xl:right-[6%] hidden lg:block',
-    depth: 34,
-    rotation: 4,
-  },
+// Kept strictly in the opening Hero section only
+export const HERO_ONLY_IMAGE = 'images/hero.jpg';
+export const HERO_FEATURE_VIDEO = 'images/Snapchat-1301773449.mp4';
+
+// Curated personal photos used across all gallery, tile, and chapter plates
+export const GALLERY_MEDIA_IMAGES = [
+  'images/Snapchat-1064975265.jpg',
+  'images/Snapchat-1380058536.jpg',
+  'images/Snapchat-1686292841.jpg',
+  'images/Snapchat-1769308526.jpg',
+  'images/Snapchat-180979012.jpg',
+  'images/Snapchat-2023246707.jpg',
+  'images/Snapchat-421980818.jpg',
+  'images/Snapchat-51315598.jpg',
+  'images/Snapchat-642182693.jpg',
+  'images/Snapchat-833272269.jpg',
 ];
 
 export const GALLERY_MEMORIES = [
   {
     id: 'mem-01',
     index: '01',
-    date: 'Spring · 2021',
-    location: '48.8566° N, 2.3522° E',
-    title: 'Rain-Slicked Boulevards & First Espresso',
+    date: 'Chapter · I',
+    location: 'Golden Hour',
+    title: 'Unfiltered Sunshine & Warm Smiles',
     caption:
-      'You turned a missed train in Le Marais into an unforgettable afternoon of gallery hopping, warm croissants, and effortless laughter.',
-    palette: {
-      bg: '#F4E9D8',
-      accent: '#B67D35',
-      secondary: '#C67B62',
-    },
-    motif: 'arch',
+      'Every candid frame holds a spark of the effortless warmth and joy you carry into every room.',
+    image: GALLERY_MEDIA_IMAGES[0],
+    palette: { bg: '#F4E9D8', accent: '#B67D35', secondary: '#C67B62' },
   },
   {
     id: 'mem-02',
     index: '02',
-    date: 'Summer · 2022',
-    location: '40.6333° N, 14.6029° E',
-    title: 'Salt Air & Lemon Groves',
+    date: 'Chapter · II',
+    location: 'Sunlit Afternoon',
+    title: 'Moments Worth Keeping Forever',
     caption:
-      'Tracing cliffside roads above the Tyrrhenian Sea with windows down, chasing horizons until twilight painted the water copper.',
-    palette: {
-      bg: '#ECEFE8',
-      accent: '#A87D36',
-      secondary: '#5B7C73',
-    },
-    motif: 'horizon',
+      'From spontaneous detours to quiet afternoons, you always turn ordinary days into favorite memories.',
+    image: GALLERY_MEDIA_IMAGES[1],
+    palette: { bg: '#ECEFE8', accent: '#A87D36', secondary: '#5B7C73' },
   },
   {
     id: 'mem-03',
     index: '03',
-    date: 'Autumn · 2023',
-    location: '35.0116° N, 135.7681° E',
-    title: 'Lanterns Along Philosopher’s Path',
+    date: 'Chapter · III',
+    location: 'Evening Glow',
+    title: 'Poise, Grace & Laughter',
     caption:
-      'Quiet stillness beneath crimson maples. Even in a bustling city, you always know how to discover pockets of calm and poetry.',
-    palette: {
-      bg: '#F5E7E1',
-      accent: '#B67647',
-      secondary: '#B25849',
-    },
-    motif: 'botanical',
+      'Capturing the calm confidence and genuine kindness that make everyone around you feel at home.',
+    image: GALLERY_MEDIA_IMAGES[2],
+    palette: { bg: '#F5E7E1', accent: '#B67647', secondary: '#B25849' },
   },
   {
     id: 'mem-04',
     index: '04',
-    date: 'Winter · 2024',
-    location: '46.5197° N, 9.8561° E',
-    title: 'Fireside Conversations at Dusk',
+    date: 'Chapter · IV',
+    location: 'Fireside Dusk',
+    title: 'Bright Days & Bold Dreams',
     caption:
-      'Snow drifting past tall timber windows while you sketched out bold new chapters—turning big dreams into tangible reality.',
-    palette: {
-      bg: '#EAECEF',
-      accent: '#A97C3A',
-      secondary: '#6B778D',
-    },
-    motif: 'starlight',
+      'Every season brings a richer story, deeper clarity, and moments we will look back on with gratitude.',
+    image: GALLERY_MEDIA_IMAGES[3],
+    palette: { bg: '#EAECEF', accent: '#A97C3A', secondary: '#6B778D' },
   },
   {
     id: 'mem-05',
     index: '05',
-    date: 'Spring · 2025',
-    location: '38.7223° N, 9.1393° W',
-    title: 'Terracotta Rooftops & Jazz',
+    date: 'Chapter · V',
+    location: 'Celebration Night',
+    title: 'Toasts Under Warm Lights',
     caption:
-      'Toasting under string lights overlooking the river, reminding everyone at the table why every gathering shines brighter with you.',
-    palette: {
-      bg: '#F6EADF',
-      accent: '#B67B34',
-      secondary: '#BD6B52',
-    },
-    motif: 'vinyl',
+      'Every gathering shines brighter with your laughter at the center of the table.',
+    image: GALLERY_MEDIA_IMAGES[4],
+    palette: { bg: '#F6EADF', accent: '#B67B34', secondary: '#BD6B52' },
   },
   {
     id: 'mem-06',
     index: '06',
-    date: 'Present · 2026',
+    date: 'Chapter · VI',
     location: 'Here & Now',
-    title: 'The Most Radiant Chapter Yet',
+    title: 'The Most Radiant Year Yet',
     caption:
-      'Here is to another orbit of fearless creativity, deep joy, unhurried mornings, and every beautiful surprise waiting ahead.',
-    palette: {
-      bg: '#F8EFE0',
-      accent: '#B48032',
-      secondary: '#C97A63',
-    },
-    motif: 'crown',
+      'Here is to another orbit of fearless creativity, unhurried mornings, and every beautiful surprise ahead.',
+    image: GALLERY_MEDIA_IMAGES[5],
+    palette: { bg: '#F8EFE0', accent: '#B48032', secondary: '#C97A63' },
+  },
+  {
+    id: 'mem-07',
+    index: '07',
+    date: 'Chapter · VII',
+    location: 'Golden Archive',
+    title: 'Little Sparks of Everyday Magic',
+    caption:
+      'Collected frames from sunlit weekends, late conversations, and unforgettable shared adventures.',
+    image: GALLERY_MEDIA_IMAGES[6],
+    palette: { bg: '#F4E9D8', accent: '#B67D35', secondary: '#C97A63' },
+  },
+  {
+    id: 'mem-08',
+    index: '08',
+    date: 'Chapter · VIII',
+    location: 'Timeless Keepsake',
+    title: 'Always Shining Brightly',
+    caption:
+      'Celebrating every detail of who you are today and everything wonderful still unfolding.',
+    image: GALLERY_MEDIA_IMAGES[7],
+    palette: { bg: '#F5E7E1', accent: '#A97C3A', secondary: '#B25849' },
   },
 ];
 

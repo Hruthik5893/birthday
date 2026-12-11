@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import EditorialArtwork from './EditorialArtwork';
+import { GALLERY_MEDIA_IMAGES } from '../data/celebrationData';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,28 +15,26 @@ const TILE_PALETTES = [
   { bg: '#F8EFE0', accent: '#B48032', secondary: '#C97A63' },
 ];
 
-const MOTIFS = ['arch', 'horizon', 'botanical', 'starlight', 'vinyl', 'crown', 'sunburst', 'crescent'];
-
 // Exact Demo 1 staggered 5x6 mask (null = intentional negative space cell)
 const ROTATED_ROWS = [
   { speed: 1, cells: [null, null, null, 0, 1, 2] },
   { speed: -1, cells: [null, 3, 4, 5, 6, 7] },
-  { speed: 1, cells: [2, 5, 0, 7, 3, 1] },
-  { speed: -1, cells: [4, 6, 1, 2, 5, null] },
-  { speed: 1, cells: [null, 7, 3, 4, null, null] },
+  { speed: 1, cells: [8, 9, 0, 2, 4, 6] },
+  { speed: -1, cells: [1, 3, 5, 7, 9, null] },
+  { speed: 1, cells: [null, 2, 4, 8, null, null] },
 ];
 
 const STRAIGHT_ROWS = [
   { speed: 1, cells: [0, 1, 2, 3, 4, 5] },
-  { speed: 2, cells: [6, 7, 2, 4, 0, 3] },
-  { speed: 1, cells: [5, 1, 7, 6, 3, 2] },
+  { speed: 2, cells: [6, 7, 8, 9, 0, 3] },
+  { speed: 1, cells: [5, 1, 7, 6, 2, 9] },
 ];
 
 const COLUMN_GROUPS = [
   { speed: 1, cells: [0, 3, 6] },
   { speed: -1, cells: [1, 4, 7] },
-  { speed: 1, cells: [2, 5, 0] },
-  { speed: -1, cells: [7, 3, 5] },
+  { speed: 1, cells: [2, 5, 8] },
+  { speed: -1, cells: [9, 3, 5] },
 ];
 
 function TileCard({ tileId }) {
@@ -43,14 +42,14 @@ function TileCard({ tileId }) {
     return <div className="tiles__line-img" aria-hidden="true" />;
   }
   const palette = TILE_PALETTES[tileId % TILE_PALETTES.length];
-  const motif = MOTIFS[tileId % MOTIFS.length];
+  const image = GALLERY_MEDIA_IMAGES[tileId % GALLERY_MEDIA_IMAGES.length];
 
   return (
     <div
       className="tiles__line-img border border-[#C89B54]/30 bg-[#FFFDF8] p-1.5 shadow-[0_14px_34px_rgba(74,52,28,0.1)] sm:p-2"
       aria-hidden="true"
     >
-      <EditorialArtwork motif={motif} palette={palette} className="h-full w-full rounded-[2px]" />
+      <EditorialArtwork image={image} palette={palette} className="h-full w-full rounded-[2px]" />
     </div>
   );
 }

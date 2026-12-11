@@ -195,7 +195,8 @@ export default function HorizontalGallery() {
                     className="h-full w-full"
                   >
                     <EditorialArtwork
-                      motif={memory.motif}
+                      image={memory.image}
+                      alt={memory.title}
                       palette={memory.palette}
                       className="aspect-[4/5] w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]"
                     />

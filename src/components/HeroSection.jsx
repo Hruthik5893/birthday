@@ -3,7 +3,12 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, Sparkles } from 'lucide-react';
 import EditorialArtwork from './EditorialArtwork';
-import { CELEBRATION_META } from '../data/celebrationData';
+import {
+  CELEBRATION_META,
+  GALLERY_MEDIA_IMAGES,
+  HERO_FEATURE_VIDEO,
+  HERO_ONLY_IMAGE,
+} from '../data/celebrationData';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,13 +20,13 @@ const HERO_CHAPTERS = [
     titleEnd: 'IN YOU',
     accentColor: '#A96E24',
     bgColor: '#F5ECDD',
-    backdropPalette: { bg: '#EFE3CE', accent: '#B67D35', secondary: '#C97A63' },
-    backdropMotif: 'sunburst',
+    backdropPalette: { bg: '#EFE3CE' },
+    backdropImage: GALLERY_MEDIA_IMAGES[0],
     subtitles: ['Sunlit Morning', 'Warm Laughter', 'Quiet Poise', 'Gentle Light', 'Pure Grace'],
     cards: [
-      { label: '01 · Dawn', motif: 'arch', palette: { bg: '#F4E9D8', accent: '#B67D35', secondary: '#C97A63' } },
-      { label: '02 · Bloom', motif: 'botanical', palette: { bg: '#F7ECE3', accent: '#B67647', secondary: '#B25849' } },
-      { label: '03 · Halo', motif: 'sunburst', palette: { bg: '#F8EFE0', accent: '#B48032', secondary: '#C97A63' } },
+      { label: '01 · Dawn', image: GALLERY_MEDIA_IMAGES[1], palette: { bg: '#F4E9D8' } },
+      { label: '02 · Bloom', image: GALLERY_MEDIA_IMAGES[2], palette: { bg: '#F7ECE3' } },
+      { label: '03 · Halo', image: GALLERY_MEDIA_IMAGES[3], palette: { bg: '#F8EFE0' } },
     ],
   },
   {
@@ -31,13 +36,13 @@ const HERO_CHAPTERS = [
     titleEnd: 'EVERYTHING',
     accentColor: '#9C4838',
     bgColor: '#F2E7D8',
-    backdropPalette: { bg: '#EFE0CE', accent: '#B86350', secondary: '#9E6E2D' },
-    backdropMotif: 'horizon',
+    backdropPalette: { bg: '#EFE0CE' },
+    backdropImage: GALLERY_MEDIA_IMAGES[4],
     subtitles: ['Touch & Heal', 'Kind & True', 'Hand & Heart', 'Care & Light', 'Joy & Peace'],
     cards: [
-      { label: '04 · Sea', motif: 'horizon', palette: { bg: '#ECEFE8', accent: '#A87D36', secondary: '#5B7C73' } },
-      { label: '05 · Vinyl', motif: 'vinyl', palette: { bg: '#F6EADF', accent: '#B67B34', secondary: '#BD6B52' } },
-      { label: '06 · Dusk', motif: 'crescent', palette: { bg: '#F2E7DC', accent: '#B4793B', secondary: '#7B8B7C' } },
+      { label: '04 · Glow', image: GALLERY_MEDIA_IMAGES[5], palette: { bg: '#ECEFE8' } },
+      { label: '05 · Motion', video: HERO_FEATURE_VIDEO, palette: { bg: '#F6EADF' } },
+      { label: '06 · Dusk', image: GALLERY_MEDIA_IMAGES[6], palette: { bg: '#F2E7DC' } },
     ],
   },
   {
@@ -47,13 +52,13 @@ const HERO_CHAPTERS = [
     titleEnd: 'THE YEAR',
     accentColor: '#5B7C73',
     bgColor: '#F6EDE0',
-    backdropPalette: { bg: '#EDE7DB', accent: '#5B7C73', secondary: '#B67D35' },
-    backdropMotif: 'starlight',
+    backdropPalette: { bg: '#EDE7DB' },
+    backdropImage: GALLERY_MEDIA_IMAGES[7],
     subtitles: ['Book & Life', 'Ink & Page', 'Dream & Rise', 'Verse & Voice', 'Heart & Mind'],
     cards: [
-      { label: '07 · Star', motif: 'starlight', palette: { bg: '#EAECEF', accent: '#A97C3A', secondary: '#6B778D' } },
-      { label: '08 · Crown', motif: 'crown', palette: { bg: '#F8EFE0', accent: '#B48032', secondary: '#C97A63' } },
-      { label: '09 · Arch', motif: 'arch', palette: { bg: '#F4E9D8', accent: '#B67D35', secondary: '#C97A63' } },
+      { label: '07 · Star', image: GALLERY_MEDIA_IMAGES[8], palette: { bg: '#EAECEF' } },
+      { label: '08 · Crown', image: GALLERY_MEDIA_IMAGES[9], palette: { bg: '#F8EFE0' } },
+      { label: '09 · Keepsake', image: GALLERY_MEDIA_IMAGES[0], palette: { bg: '#F4E9D8' } },
     ],
   },
 ];
@@ -135,7 +140,7 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
     return () => ctx.revert();
   }, [isRevealed, isReducedMotion]);
 
-  // Subtle pointer depth on full-bleed Hero photograph & badges
+  // Subtle pointer depth on full-bleed Hero photograph
   useEffect(() => {
     const hero = heroRef.current;
     const img = heroImgRef.current;
@@ -169,7 +174,7 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
     };
   }, [isReducedMotion]);
 
-  // Second Section: CodePen WbNepNG ScrollTrigger reveal choreography (preserved intact)
+  // Second Section: CodePen WbNepNG ScrollTrigger reveal choreography
   useEffect(() => {
     if (isReducedMotion) return undefined;
 
@@ -293,10 +298,12 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
     return () => ctx.revert();
   }, [isReducedMotion]);
 
+  const heroImageUrl = `${import.meta.env.BASE_URL}${HERO_ONLY_IMAGE}`;
+
   return (
     <div ref={rootRef} className="relative w-full">
       {/* =====================================================================
-          1. Full-Image Sticky Editorial Hero with Happy Birthday & Name Overlay
+          1. Full-Image Sticky Hero (hero.jpg kept strictly in Hero section only)
           ===================================================================== */}
       <section
         ref={heroRef}
@@ -311,24 +318,24 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
         >
           <img
             ref={heroImgRef}
-            src={`${import.meta.env.BASE_URL}images/hero-birthday.jpg`}
+            src={heroImageUrl}
             alt=""
-            className="h-full w-full scale-[1.04] object-cover object-center"
+            className="h-full w-full scale-[1.04] object-cover object-[50%_22%]"
             fetchPriority="high"
           />
-          {/* Soft cream editorial scrim so typography reads crisply over the silk photo */}
+          {/* Warm cream readability scrim */}
           <div
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(90deg, rgba(250,245,236,0.82) 0%, rgba(250,245,236,0.48) 48%, rgba(250,245,236,0.12) 100%)',
+                'linear-gradient(90deg, rgba(250,245,236,0.82) 0%, rgba(250,245,236,0.44) 48%, rgba(250,245,236,0.12) 100%)',
             }}
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(250,245,236,0.45) 0%, transparent 28%, transparent 62%, rgba(244,235,221,0.75) 100%)',
+                'linear-gradient(180deg, rgba(250,245,236,0.42) 0%, transparent 28%, transparent 58%, rgba(244,235,221,0.78) 100%)',
             }}
           />
         </div>
@@ -446,7 +453,7 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
       </section>
 
       {/* =====================================================================
-          2. Second Section: CodePen WbNepNG Work Reveal Animation (Preserved)
+          2. Second Section: CodePen WbNepNG Work Reveal Animation (with Real Photos/Video)
           ===================================================================== */}
       <section
         ref={workSectionRef}
@@ -467,10 +474,12 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
                     {chapter.cards.map((card) => (
                       <div
                         key={card.label}
-                        className="aspect-video overflow-hidden rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-2 shadow-md"
+                        className="aspect-[3/4] max-h-[46vh] overflow-hidden rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-2 shadow-md"
                       >
                         <EditorialArtwork
-                          motif={card.motif}
+                          image={card.image}
+                          video={card.video}
+                          alt={card.label}
                           palette={card.palette}
                           className="h-full w-full rounded-[2px]"
                         />
@@ -507,30 +516,33 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
                   className="hero-work-item"
                 >
                   <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                    <div data-work="image" className="h-full w-full opacity-75">
+                    <div data-work="image" className="h-full w-full opacity-55">
                       <EditorialArtwork
-                        motif={chapter.backdropMotif}
+                        image={chapter.backdropImage}
                         palette={chapter.backdropPalette}
                         className="h-full w-full"
                       />
                     </div>
+                    <div className="absolute inset-0 bg-[#FAF5EC]/45" />
                   </div>
 
                   <div className="relative z-10 flex w-full flex-col justify-around px-6 py-8 sm:px-12 sm:py-10">
-                    <div className="relative z-10 flex items-center justify-center gap-[2.5vw]">
+                    <div className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-center gap-[2.5vw]">
                       {chapter.cards.map((card) => (
                         <div
                           key={card.label}
                           data-work="video"
-                          className="aspect-video flex-1 overflow-hidden rounded-sm border border-[#C89B54]/45 bg-[#FFFDF8] p-1.5 shadow-[0_24px_60px_rgba(74,52,28,0.16)] sm:p-2"
+                          className="aspect-[3/4] max-h-[46vh] flex-1 overflow-hidden rounded-sm border border-[#C89B54]/55 bg-[#FFFDF8] p-1.5 shadow-[0_24px_60px_rgba(74,52,28,0.18)] sm:p-2"
                         >
                           <div className="relative h-full w-full overflow-hidden rounded-[2px]">
                             <EditorialArtwork
-                              motif={card.motif}
+                              image={card.image}
+                              video={card.video}
+                              alt={card.label}
                               palette={card.palette}
                               className="animate-ambient-plate h-full w-full"
                             />
-                            <span className="absolute bottom-2 left-3 rounded-full bg-[#FFFDF8]/85 px-2.5 py-0.5 font-sans text-[9px] font-medium tracking-[0.22em] text-[#66574A] uppercase backdrop-blur-sm">
+                            <span className="absolute bottom-2 left-3 rounded-full bg-[#FFFDF8]/90 px-2.5 py-0.5 font-sans text-[9px] font-medium tracking-[0.22em] text-[#5C4E42] uppercase shadow-sm backdrop-blur-sm">
                               {card.label}
                             </span>
                           </div>
@@ -538,8 +550,8 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
                       ))}
                     </div>
 
-                    <div className="relative flex flex-col items-start justify-between gap-6 pt-6 sm:flex-row sm:items-end">
-                      <div className="flex flex-col font-serif text-[clamp(3rem,8vw,7.4rem)] leading-[0.98] font-normal text-[#231B15]">
+                    <div className="relative flex flex-col items-start justify-between gap-6 pt-4 sm:flex-row sm:items-end">
+                      <div className="flex flex-col font-serif text-[clamp(3rem,8vw,7.4rem)] leading-[0.98] font-normal text-[#231B15] drop-shadow-[0_2px_18px_rgba(255,253,248,0.85)]">
                         <div className="hero-work-line-wrapper">
                           <div className="hero-work-line" data-line>
                             {chapter.titleTop}
@@ -555,7 +567,7 @@ export default function HeroSection({ celebrantName, isRevealed, onScrollToMemor
                         </div>
                       </div>
 
-                      <div className="flex flex-col gap-1 pr-2 pb-1 font-sans text-[11px] font-medium tracking-[0.22em] text-[#5C4E42] uppercase sm:text-right sm:text-xs">
+                      <div className="flex flex-col gap-1 pr-2 pb-1 font-sans text-[11px] font-semibold tracking-[0.22em] text-[#3D3127] uppercase drop-shadow-[0_1px_12px_rgba(255,253,248,0.85)] sm:text-right sm:text-xs">
                         {chapter.subtitles.map((sub) => (
                           <div key={sub} className="hero-work-line-wrapper">
                             <div className="hero-work-line" data-line>
