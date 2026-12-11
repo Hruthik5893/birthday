@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import EditorialArtwork from './EditorialArtwork';
@@ -183,16 +184,25 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
 
   const handleOpenItem = (idx) => {
     playTickSound();
+    // Set synchronously BEFORE child ClothLightbox mounts & reads getOriginRect()
+    activeIdxRef.current = idx;
     onLockScroll?.(true);
     setActiveIdx(idx);
   };
 
   const getOriginRect = useCallback(() => {
-    if (activeIdxRef.current === null) return null;
-    const card = cardRefs.current[activeIdxRef.current];
+    const idx = activeIdxRef.current;
+    if (idx === null) return null;
+    const card = cardRefs.current[idx];
     if (!card) return null;
     const imgEl = card.querySelector('img');
     return (imgEl || card).getBoundingClientRect();
+  }, []);
+
+  const getOriginImageEl = useCallback(() => {
+    const idx = activeIdxRef.current;
+    if (idx === null) return null;
+    return cardRefs.current[idx]?.querySelector('img') || null;
   }, []);
 
   const handleCloseComplete = useCallback(() => {
@@ -274,16 +284,16 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
                 onClick={() => handleOpenItem(idx)}
                 aria-label={`Expand memory plate ${item.label}`}
                 data-cursor="UNFURL"
-                className="floor-grid__card block cursor-pointer rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-1 text-left shadow-[0_18px_40px_rgba(74,52,28,0.12)] transition-[border-color,box-shadow] duration-300 hover:border-[#9E6E2D] hover:shadow-[0_24px_55px_rgba(140,95,40,0.24)] sm:p-1.5"
+                className="floor-grid__card relative z-20 block cursor-pointer rounded-sm border border-[#C89B54]/35 bg-[#FFFDF8] p-1 text-left shadow-[0_18px_40px_rgba(74,52,28,0.12)] transition-[border-color,box-shadow] duration-300 hover:border-[#9E6E2D] hover:shadow-[0_24px_55px_rgba(140,95,40,0.24)] sm:p-1.5"
               >
                 <EditorialArtwork
                   image={image}
                   palette={palette}
-                  className="h-full w-full rounded-[2px]"
+                  className="pointer-events-none h-full w-full rounded-[2px]"
                 />
                 <span
                   aria-hidden="true"
-                  className="absolute right-2 bottom-1.5 rounded-full bg-[#FFFDF8]/85 px-1.5 py-0.5 font-sans text-[8px] font-semibold tracking-[0.18em] text-[#8A5A1E] backdrop-blur-sm"
+                  className="pointer-events-none absolute right-2 bottom-1.5 rounded-full bg-[#FFFDF8]/85 px-1.5 py-0.5 font-sans text-[8px] font-semibold tracking-[0.18em] text-[#8A5A1E] backdrop-blur-sm"
                 >
                   {item.label}
                 </span>
@@ -301,15 +311,19 @@ export default function FloorGridSection({ celebrantName, onLockScroll }) {
         </p>
       </div>
 
-      {/* 3D Cloth Expansion & Fold-Back Lightbox */}
-      {activeItem && (
-        <ClothLightbox
-          item={activeItem}
-          imagePath={activeImage}
-          getOriginRect={getOriginRect}
-          onCloseComplete={handleCloseComplete}
-        />
-      )}
+      {/* Portal to document.body escapes .floor-grid-stage perspective containing block */}
+      {activeItem &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <ClothLightbox
+            item={activeItem}
+            imagePath={activeImage}
+            getOriginRect={getOriginRect}
+            getOriginImageEl={getOriginImageEl}
+            onCloseComplete={handleCloseComplete}
+          />,
+          document.body
+        )}
     </section>
   );
 }

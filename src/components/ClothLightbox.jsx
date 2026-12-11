@@ -7,6 +7,7 @@ export default function ClothLightbox({
   item,
   imagePath,
   getOriginRect,
+  getOriginImageEl,
   onCloseComplete,
 }) {
   const overlayRef = useRef(null);
@@ -20,8 +21,10 @@ export default function ClothLightbox({
   const [useFallback, setUseFallback] = useState(false);
   const closeFnRef = useRef(null);
   const getOriginRectRef = useRef(getOriginRect);
+  const getOriginImageElRef = useRef(getOriginImageEl);
   const onCloseCompleteRef = useRef(onCloseComplete);
   getOriginRectRef.current = getOriginRect;
+  getOriginImageElRef.current = getOriginImageEl;
   onCloseCompleteRef.current = onCloseComplete;
 
   useEffect(() => {
@@ -209,29 +212,40 @@ export default function ClothLightbox({
       uvAttr.needsUpdate = true;
     };
 
-    const loader = new THREE.TextureLoader();
-    loader.load(
-      resolvedUrl,
-      (tex) => {
-        if (disposed) {
-          tex.dispose();
-          return;
-        }
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 4;
-        textureRef = tex;
-        material.map = tex;
-        material.color.set('#FFFFFF');
-        material.needsUpdate = true;
-        if (tex.image) {
-          applyCoverUVs(tex.image.width, tex.image.height, targetRect.width, targetRect.height);
-        }
-      },
-      undefined,
-      () => {
-        // Silent fallback if texture fails
-      }
-    );
+    const existingImg = getOriginImageElRef.current?.();
+    if (existingImg && existingImg.complete && existingImg.naturalWidth > 0) {
+      const tex = new THREE.Texture(existingImg);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      tex.needsUpdate = true;
+      textureRef = tex;
+      material.map = tex;
+      material.color.set('#FFFFFF');
+      material.needsUpdate = true;
+      applyCoverUVs(existingImg.naturalWidth, existingImg.naturalHeight, targetRect.width, targetRect.height);
+    } else {
+      const loader = new THREE.TextureLoader();
+      loader.load(
+        resolvedUrl,
+        (tex) => {
+          if (disposed) {
+            tex.dispose();
+            return;
+          }
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 4;
+          textureRef = tex;
+          material.map = tex;
+          material.color.set('#FFFFFF');
+          material.needsUpdate = true;
+          if (tex.image) {
+            applyCoverUVs(tex.image.width, tex.image.height, targetRect.width, targetRect.height);
+          }
+        },
+        undefined,
+        () => {}
+      );
+    }
 
     const animState = {
       left: startRect.left,
