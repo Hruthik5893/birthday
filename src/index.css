@@ -1,0 +1,431 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Crustaceans Signature", "Crustaceans Signature DEMO", "Cormorant Garamond", cursive, Georgia, serif;
+  --font-signature: "Crustaceans Signature", "Crustaceans Signature DEMO", "Cormorant Garamond", cursive, Georgia, serif;
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --color-cream: #FAF5EC;
+  --color-ivory: #F4EBDD;
+  --color-vellum: #FFFDF8;
+  --color-espresso: #231B15;
+  --color-taupe: #66574A;
+  --color-champagne: #C89B54;
+  --color-champagne-light: #E8CF9F;
+  --color-rose-blush: #C97A63;
+}
+
+/* Registered custom properties for smooth spotlight interpolation */
+@property --spot-inner {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --spot-outer {
+  syntax: "<length-percentage>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@layer base {
+  html {
+    background-color: #FAF5EC;
+    color: #231B15;
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid #8A5A1E;
+    outline-offset: 3px;
+  }
+}
+
+/* Visually hidden utility for screen readers */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Subtle warm cotton-paper grain overlay */
+.editorial-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+/* Heavy-textured warm linen/cream architectural door */
+.door-matte-texture {
+  background-color: #F3EAD9;
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(200, 155, 84, 0.16), transparent 62%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(35, 27, 21, 0.025) 0px,
+      rgba(35, 27, 21, 0.025) 1px,
+      transparent 1px,
+      transparent 38px
+    );
+}
+
+/* Gleaming champagne-gold satin ribbon sheen */
+.satin-ribbon {
+  background: linear-gradient(
+    180deg,
+    #B07D3A 0%,
+    #DFBE84 26%,
+    #FFF6E2 50%,
+    #CE9E58 76%,
+    #9A6C2E 100%
+  );
+  box-shadow:
+    0 14px 36px rgba(68, 45, 18, 0.24),
+    inset 0 1px 0 rgba(255, 252, 245, 0.8),
+    inset 0 -1px 0 rgba(120, 82, 32, 0.45);
+}
+
+/* Bento spotlight reveal surface on warm cream */
+.bento-card {
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+  --spot-inner: 0px;
+  --spot-outer: 0px;
+  transform-style: preserve-3d;
+}
+
+.bento-spotlight-layer {
+  transition: --spot-inner 240ms ease-out, --spot-outer 240ms ease-out, opacity 240ms ease-out;
+  background: radial-gradient(
+    circle at var(--mouse-x) var(--mouse-y),
+    rgba(223, 190, 132, 0.34) var(--spot-inner, 0px),
+    rgba(201, 122, 99, 0.12) calc(var(--spot-outer, 0px) * 0.65),
+    transparent var(--spot-outer, 0px)
+  );
+  pointer-events: none;
+}
+
+.bento-card:hover,
+.bento-card:focus-within {
+  --spot-inner: 26px;
+  --spot-outer: 260px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bento-spotlight-layer {
+    transition: none !important;
+  }
+}
+
+/* Flame flicker, gentle float, & vinyl spin opt-in only when reduced-motion is no-preference */
+@keyframes candle-flicker {
+  0%, 100% {
+    transform: scaleY(1) scaleX(1) rotate(-1.5deg);
+    opacity: 0.96;
+  }
+  25% {
+    transform: scaleY(1.08) scaleX(0.94) rotate(2deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scaleY(0.95) scaleX(1.04) rotate(-0.8deg);
+    opacity: 0.92;
+  }
+  75% {
+    transform: scaleY(1.05) scaleX(0.97) rotate(1.3deg);
+    opacity: 0.98;
+  }
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes eq-pulse {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes scroll-line {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+    opacity: 0.2;
+  }
+  45% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
+  }
+  55% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+    opacity: 0.2;
+  }
+}
+
+@keyframes gentle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-candle-flame {
+  transform-origin: bottom center;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: candle-flicker 2.1s ease-in-out infinite;
+  }
+}
+
+.animate-vinyl {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: vinyl-spin 6s linear infinite;
+  }
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: eq-pulse 0.9s ease-in-out infinite;
+  }
+}
+
+.animate-scroll-line {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: scroll-line 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+}
+
+.animate-gentle-float {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: gentle-float 5.5s ease-in-out infinite;
+  }
+}
+
+/* Custom cursor hidden on touch/coarse pointers */
+@media (pointer: coarse), (hover: none) {
+  .custom-cursor-layer {
+    display: none !important;
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal fallback scroller */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ==========================================================================
+   Codrops TileScroll Demo 1 Geometry & Cream Editorial Adaptation
+   ========================================================================== */
+.tiles {
+  --tiles-height: clamp(390px, 52vw, 760px);
+  height: var(--tiles-height);
+  position: relative;
+  overflow: hidden;
+}
+
+.tiles--columns {
+  --tiles-height: clamp(540px, 115vh, 1080px);
+}
+
+.tiles__wrap {
+  width: 150%;
+  --tileswrap-height: var(--tiles-height);
+  height: var(--tileswrap-height);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate3d(-50%, -50%, 0);
+}
+
+.tiles--rotated .tiles__wrap {
+  --tileswrap-height: calc(var(--tiles-height) * 1.82);
+  transform: translate3d(-50%, -50%, 0) rotate(22.5deg);
+}
+
+.tiles--columns .tiles__wrap {
+  width: 100%;
+  display: flex;
+  --tileswrap-height: calc(var(--tiles-height) * 1.38);
+  transform: translate3d(0, -50%, 0);
+  left: 0;
+  top: 50%;
+}
+
+.tiles__line {
+  display: flex;
+  will-change: transform;
+}
+
+.tiles--columns .tiles__line {
+  width: 25%;
+  padding: 0 0.65rem;
+  display: block;
+}
+
+@media (min-width: 640px) {
+  .tiles--columns .tiles__line {
+    padding: 0 1rem;
+  }
+}
+
+.tiles__line-img {
+  --tile-margin: 1.6vw;
+  flex: none;
+  width: calc(16.6666% - var(--tile-margin) * 2);
+  height: calc(var(--tileswrap-height) / 3 - (3 * var(--tile-margin) / 2));
+  margin: var(--tile-margin);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.tiles--rotated .tiles__line-img {
+  --tile-margin: 1vw;
+  width: calc(16.6666% - var(--tile-margin) * 2);
+  height: calc(var(--tileswrap-height) / 5 - (4 * var(--tile-margin) / 2));
+}
+
+.tiles--columns .tiles__line-img {
+  --tile-margin: 1.25rem 0;
+  width: 100%;
+  height: calc(25vw * 1.28);
+  min-height: 170px;
+}
+
+@media (min-width: 640px) {
+  .tiles--columns .tiles__line-img {
+    --tile-margin: 2rem 0;
+  }
+}
+
+.content__breakout {
+  white-space: nowrap;
+  text-transform: uppercase;
+  will-change: transform;
+}
+
+/* ==========================================================================
+   Codrops ScrollAnimationsGrid Demo 11 (Floor Grid) Cream Adaptation
+   ========================================================================== */
+.floor-grid-stage {
+  overflow-x: clip;
+  perspective: 1100px;
+}
+
+.floor-grid {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: clamp(8px, 1.4vw, 20px);
+  transform-style: preserve-3d;
+}
+
+.floor-grid__item {
+  position: relative;
+  grid-column: var(--c);
+  grid-row: var(--r);
+  transform-style: preserve-3d;
+}
+
+.floor-grid__card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
+  backface-visibility: hidden;
+}
+
+/* ==========================================================================
+   CodePen WbNepNG Hero Sticky + Clip-Path Scroll Reveal (Cream Theme)
+   ========================================================================== */
+.hero-work-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.hero-work-item {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  will-change: clip-path, filter;
+}
+
+.hero-work-line-wrapper {
+  overflow: hidden;
+}
+
+.hero-work-line {
+  will-change: transform;
+  line-height: 1.04;
+}
+
+@keyframes ambient-kenburns {
+  0%, 100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.07) translate3d(-1.5%, -1.5%, 0);
+  }
+}
+
+.animate-ambient-plate {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ambient-kenburns 11s ease-in-out infinite;
+  }
+}
+
+
+
