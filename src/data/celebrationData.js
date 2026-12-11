@@ -1,8 +1,8 @@
 export function getCelebrantName() {
-  if (typeof window === 'undefined') return 'Aurelia';
+  if (typeof window === 'undefined') return 'Aneesa(Hanu)';
   const params = new URLSearchParams(window.location.search);
   const raw = params.get('name')?.trim();
-  if (!raw) return 'Aurelia';
+  if (!raw) return 'Aneesa(Hanu)';
   return raw.slice(0, 32);
 }
 
